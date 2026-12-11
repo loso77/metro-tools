@@ -1,4 +1,4 @@
-const CACHE = 'pr2607-network-fallback-v14-chase-safety-options';
+const CACHE = 'pr2607-network-fallback-v15-compact-home';
 const APP_SHELL = ['./index.html', './manifest.json'];
 const NETWORK_TIMEOUT_MS = 1500;
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;

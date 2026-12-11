@@ -635,8 +635,52 @@ button:active { background: #1547b8; }
 .safety-custom-select { width:140px; min-height:44px; margin-top:8px; border:1px solid #d9e2ec; border-radius:11px; background:#fff; color:#1a202c; padding:0 12px; font-size:15px; font-weight:700; text-align:center; outline:none; }
 .safety-custom-select[hidden] { display:none; }
 .chase-note { padding:10px 11px; border-radius:10px; background:#f4f7fb; color:#718096; font-size:12px; line-height:1.55; }
-.chase-action { width:100%; margin:2px 0 0; }
+.chase-action-row { display:grid; grid-template-columns:1.55fr 1fr; gap:8px; margin-top:2px; }
+.chase-action { width:100%; margin:0; }
+.chase-clear { width:100%; margin:0; }
 .version-mark { display:inline-block; margin-left:6px; padding:2px 7px; border-radius:999px; background:#e8efff; color:#1a56db; font-size:11px; font-weight:800; vertical-align:1px; }
+.status-strip { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+.time-stack { min-width:0; }
+.service-mode-box { flex:0 0 auto; display:flex; align-items:center; gap:6px; }
+.service-mode-label { color:#94a3b8; font-size:10px; font-weight:700; }
+.app-meta-tag { grid-column:1 / -1; justify-self:end; display:inline-flex; align-items:center; gap:5px; padding:5px 8px; border:1px solid #dbe5f1; border-radius:999px; background:#f8fafc; color:#64748b; font-size:9px; line-height:1; white-space:nowrap; }
+.app-meta-tag strong { color:#334155; font-size:10px; }
+.app-meta-tag b { padding:3px 5px; border-radius:999px; background:#e8efff; color:#1a56db; font-size:9px; }
+
+/* V2.8.31 紧凑首页：让常用查询尽可能在一屏内完成 */
+body:not(.result-page) { padding-top:calc(var(--safe-top) + 10px); padding-bottom:calc(var(--safe-bottom) + 10px); }
+body:not(.result-page) > .card { padding:14px 16px 12px; }
+body:not(.result-page) .clock { font-size:30px; font-weight:300; letter-spacing:1px; line-height:1.05; text-align:left; margin:0; }
+body:not(.result-page) .date-label { margin:3px 0 0; font-size:10px; line-height:1.2; text-align:left; }
+body:not(.result-page) .mode-tabs { width:112px; height:30px; gap:2px; margin:0; padding:3px; border-radius:999px; }
+body:not(.result-page) .mode-tab { padding:0 6px; border-radius:999px; font-size:11px; line-height:24px; }
+body:not(.result-page) .feature-mode-row { margin:0 0 10px; }
+body:not(.result-page) .feature-mode-switch { gap:3px; padding:3px; border-radius:11px; }
+body:not(.result-page) .feature-mode-btn { min-height:36px; padding:7px 6px; border-radius:8px; font-size:13px; }
+body:not(.result-page) .input-label { margin-bottom:4px; font-size:11px; }
+body:not(.result-page) .input-row { display:grid; grid-template-columns:1.55fr 1fr; gap:8px; }
+body:not(.result-page) .input-row input { grid-column:1 / -1; height:46px; padding:8px 12px; font-size:18px; }
+body:not(.result-page) .input-row > button { min-height:40px; padding:8px 12px; font-size:14px; }
+body:not(.result-page) .input-row .clear-btn { margin:0; }
+body:not(.result-page) .station-row,
+body:not(.result-page) .station-time-row { margin-top:9px; }
+body:not(.result-page) .station-select { height:42px; padding:8px 12px; font-size:14px; }
+body:not(.result-page) .station-time-label { margin-bottom:4px; font-size:10px; }
+body:not(.result-page) .station-time-select { height:40px; padding:7px 12px; font-size:14px; }
+body:not(.result-page) .station-time-cycle-hint { margin-top:3px; font-size:9px; }
+body:not(.result-page) .import-section { display:grid; grid-template-columns:1fr auto; align-items:center; gap:5px 8px; margin-top:10px; padding-top:8px; text-align:left; }
+body:not(.result-page) .data-source { margin:0; font-size:9px; }
+body:not(.result-page) .import-btn { justify-self:end; padding:6px 8px; border-radius:8px; font-size:10px; }
+body:not(.result-page) .import-status { grid-column:1 / -1; min-height:0; margin:0; font-size:9px; }
+body:not(.result-page) .reset-link { margin:0; font-size:9px; }
+body:not(.result-page) .chase-grid { gap:9px; }
+body:not(.result-page) .chase-label { margin-bottom:4px; font-size:11px; }
+body:not(.result-page) .chase-target,
+body:not(.result-page) .chase-select { min-height:42px; font-size:14px; }
+body:not(.result-page) .safety-chips .safety-chip { padding:8px 2px; font-size:11px; }
+body:not(.result-page) .chase-note { padding:7px 9px; font-size:10px; }
+body:not(.result-page) .chase-action,
+body:not(.result-page) .chase-clear { min-height:42px; padding:9px 12px; font-size:14px; }
 .chase-summary { color:#64748b; font-size:14px; line-height:1.65; margin:5px 0 14px; }
 .chase-summary strong { color:#34445b; font-weight:850; }
 .chase-timeline { border-left:3px solid #c8d8f4; margin:4px 0 0 9px; padding-left:18px; }
@@ -805,17 +849,20 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 </script>
 </head>
 <body>
-<h1>🚇 列车查询</h1>
-<p class="subtitle">北京地铁1号线 · 实时位置定位 <span class="version-mark">V2.8.30</span></p>
-
 <div class="card">
   <div class="card-left">
-  <div class="clock" id="clock">--:--:--</div>
-  <div class="date-label" id="dateLabel"></div>
-
-  <div class="mode-tabs">
-    <button type="button" class="mode-tab" id="tabWeekday" onclick="switchMode('weekday')">平日</button>
-    <button type="button" class="mode-tab" id="tabWeekend" onclick="switchMode('weekend')">双休日</button>
+  <div class="status-strip">
+    <div class="time-stack">
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="date-label" id="dateLabel"></div>
+    </div>
+    <div class="service-mode-box">
+      <span class="service-mode-label">运行图</span>
+      <div class="mode-tabs" role="group" aria-label="运行图类型">
+        <button type="button" class="mode-tab" id="tabWeekday" onclick="switchMode('weekday')">平日</button>
+        <button type="button" class="mode-tab" id="tabWeekend" onclick="switchMode('weekend')">双休</button>
+      </div>
+    </div>
   </div>
   <div class="feature-mode-row">
     <div class="feature-mode-switch" role="group" aria-label="功能模式">
@@ -866,7 +913,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       </div>
       <div><span class="chase-label">安全余量</span><div id="safetyChips" class="safety-chips" role="group" aria-label="安全余量"><button type="button" class="safety-chip active" data-minutes="2">2分钟</button><button type="button" class="safety-chip" data-minutes="4">4分钟</button><button type="button" class="safety-chip" data-minutes="6">6分钟</button><button type="button" class="safety-chip" data-minutes="8">8分钟</button><button type="button" class="safety-chip" data-custom="true">自定义</button></div><select id="safetyCustom" class="safety-custom-select" aria-label="自定义安全余量（分钟）" hidden></select></div>
       <div class="chase-note">系统将同时计算上下行方案，并自动衔接目标车辆折返后的下一车次。</div>
-      <button type="button" class="chase-action" onclick="chaseQuery()">开始计算</button>
+      <div class="chase-action-row">
+        <button type="button" class="chase-action" onclick="chaseQuery()">开始计算</button>
+        <button type="button" class="clear-btn chase-clear" onclick="clearChase()">清空</button>
+      </div>
     </div>
   </div>
     <div class="import-section">
@@ -878,6 +928,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       <div class="import-status" id="importStatus"></div>
       <div id="noDataHint" style="display:none;font-size:12px;color:#e53e3e;margin-bottom:8px;">当前模式暂无运行图，请导入</div>
       <div class="reset-link" onclick="resetCurrent()">清除当前运行图</div>
+      <div class="app-meta-tag" aria-label="列车查询版本 V2.8.31"><strong>🚇 列车查询</strong><span>1号线</span><b>V2.8.31</b></div>
     </div>
   </div><!-- /card-left -->
 
@@ -1761,6 +1812,38 @@ function clearAll() {
   if (res) res.innerHTML = '';
   if (hint) hint.style.display = 'block';
   if (inp) inp.blur();
+  setQueryPageMessage();
+  showQueryPage();
+}
+
+// 追车模式清空：恢复所有条件，并将安全余量重置为默认2分钟
+function clearChase() {
+  const station = document.getElementById('chaseStation');
+  const target = document.getElementById('chaseTarget');
+  const hour = document.getElementById('chaseHour');
+  const minute = document.getElementById('chaseMinute');
+  const custom = document.getElementById('safetyCustom');
+  const res = document.getElementById('result');
+  const hint = document.getElementById('hint');
+  if (station) station.value = '';
+  if (target) target.value = '';
+  if (hour) hour.value = '';
+  if (minute) minute.value = '';
+  document.querySelectorAll('#safetyChips .safety-chip').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.minutes === '2');
+  });
+  if (custom) {
+    custom.value = '2';
+    custom.hidden = true;
+  }
+  hasActiveQuery = false;
+  pendingResultPageOpen = false;
+  if (res) res.innerHTML = '';
+  if (hint) {
+    hint.style.display = 'block';
+    hint.innerHTML = '选择所在车站并输入目标<b>表号或车次</b>，计算最快会合车站';
+  }
+  if (target) target.blur();
   setQueryPageMessage();
   showQueryPage();
 }
