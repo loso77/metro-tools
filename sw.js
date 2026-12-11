@@ -1,4 +1,4 @@
-const CACHE_NAME = "metro-tools-v2.8.31-compact-train-query-vehicle-lab-v0.1.22";
+const CACHE_NAME = "metro-tools-v2.8.32-adaptive-fullscreen-preview-vehicle-lab-v0.1.22";
 const APP_ASSETS = [
   "./",
   "./index.html",
