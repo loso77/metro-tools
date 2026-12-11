@@ -629,9 +629,11 @@ button:active { background: #1547b8; }
 .chase-label { display:block; margin:0 0 6px; color:#4a5568; font-size:13px; font-weight:700; }
 .chase-target, .chase-select { width:100%; min-height:48px; border:1px solid #d9e2ec; border-radius:12px; background:#fff; color:#1a202c; font-size:16px; font-weight:650; padding:0 13px; }
 .chase-now { margin:0; border:0; border-radius:12px; background:#edf3ff; color:#1a56db; font-size:14px; font-weight:750; box-shadow:none; }
-.safety-chips { display:flex; gap:7px; overflow:auto; scrollbar-width:none; }
-.safety-chip { flex:0 0 auto; margin:0; padding:9px 12px; border:1px solid #d9e2ec; border-radius:10px; background:#fff; color:#4a5568; box-shadow:none; font-size:13px; font-weight:700; }
-.safety-chip.active { border-color:#1a56db; background:#1a56db; color:#fff; }
+.safety-chips { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:7px; }
+.safety-chips .safety-chip { width:100%; min-width:0; margin:0; padding:10px 2px; border:1px solid #d9e2ec; border-radius:10px; background:#fff; color:#4a5568; box-shadow:none; font-size:13px; font-weight:700; white-space:nowrap; }
+.safety-chips .safety-chip.active { border-color:#1a56db; background:#1a56db; color:#fff; }
+.safety-custom-select { width:140px; min-height:44px; margin-top:8px; border:1px solid #d9e2ec; border-radius:11px; background:#fff; color:#1a202c; padding:0 12px; font-size:15px; font-weight:700; text-align:center; outline:none; }
+.safety-custom-select[hidden] { display:none; }
 .chase-note { padding:10px 11px; border-radius:10px; background:#f4f7fb; color:#718096; font-size:12px; line-height:1.55; }
 .chase-action { width:100%; margin:2px 0 0; }
 .version-mark { display:inline-block; margin-left:6px; padding:2px 7px; border-radius:999px; background:#e8efff; color:#1a56db; font-size:11px; font-weight:800; vertical-align:1px; }
@@ -804,7 +806,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 </head>
 <body>
 <h1>🚇 列车查询</h1>
-<p class="subtitle">北京地铁1号线 · 实时位置定位 <span class="version-mark">V2.8.29</span></p>
+<p class="subtitle">北京地铁1号线 · 实时位置定位 <span class="version-mark">V2.8.30</span></p>
 
 <div class="card">
   <div class="card-left">
@@ -862,7 +864,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         </div>
         <div class="station-time-cycle-hint">点击选择时间 · 都不选则使用当前时间</div>
       </div>
-      <div><span class="chase-label">安全余量</span><div class="safety-chips" id="safetyChips"><button type="button" class="safety-chip" data-minutes="0">0分钟</button><button type="button" class="safety-chip" data-minutes="1">1分钟</button><button type="button" class="safety-chip active" data-minutes="2">2分钟</button><button type="button" class="safety-chip" data-minutes="3">3分钟</button><button type="button" class="safety-chip" data-minutes="5">5分钟</button></div></div>
+      <div><span class="chase-label">安全余量</span><div id="safetyChips" class="safety-chips" role="group" aria-label="安全余量"><button type="button" class="safety-chip active" data-minutes="2">2分钟</button><button type="button" class="safety-chip" data-minutes="4">4分钟</button><button type="button" class="safety-chip" data-minutes="6">6分钟</button><button type="button" class="safety-chip" data-minutes="8">8分钟</button><button type="button" class="safety-chip" data-custom="true">自定义</button></div><select id="safetyCustom" class="safety-custom-select" aria-label="自定义安全余量（分钟）" hidden></select></div>
       <div class="chase-note">系统将同时计算上下行方案，并自动衔接目标车辆折返后的下一车次。</div>
       <button type="button" class="chase-action" onclick="chaseQuery()">开始计算</button>
     </div>
@@ -1318,9 +1320,20 @@ window.__stationOptionsReady = true;
     const opt = document.createElement('option');
     opt.value = String(m).padStart(2, '0'); opt.textContent = opt.value + '分'; minute.appendChild(opt);
   }
-  document.querySelectorAll('.safety-chip').forEach(btn => btn.addEventListener('click', () => {
-    document.querySelectorAll('.safety-chip').forEach(x => x.classList.remove('active'));
+  const safetyCustom = document.getElementById('safetyCustom');
+  if (safetyCustom) {
+    for (let m = 1; m <= 30; m++) {
+      const opt = document.createElement('option');
+      opt.value = String(m);
+      opt.textContent = m + '分钟';
+      if (m === 2) opt.selected = true;
+      safetyCustom.appendChild(opt);
+    }
+  }
+  document.querySelectorAll('#safetyChips .safety-chip').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('#safetyChips .safety-chip').forEach(x => x.classList.remove('active'));
     btn.classList.add('active');
+    if (safetyCustom) safetyCustom.hidden = !btn.dataset.custom;
   }));
 })();
 
@@ -1544,8 +1557,11 @@ function chaseQuery() {
   const minute = document.getElementById('chaseMinute').value;
   const result = document.getElementById('result');
   const hint = document.getElementById('hint');
-  const activeSafety = document.querySelector('.safety-chip.active');
-  const safetyMinutes = Number(activeSafety ? activeSafety.dataset.minutes : 2);
+  const activeSafety = document.querySelector('#safetyChips .safety-chip.active');
+  const safetyCustom = document.getElementById('safetyCustom');
+  const safetyMinutes = activeSafety && activeSafety.dataset.custom
+    ? Number(safetyCustom ? safetyCustom.value : 2)
+    : Number(activeSafety ? activeSafety.dataset.minutes : 2);
   const fail = message => {
     result.innerHTML = '<p class="error-msg">' + message + '</p>';
     setQueryPageMessage(message);
