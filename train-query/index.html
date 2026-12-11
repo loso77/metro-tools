@@ -682,7 +682,7 @@ body:not(.result-page) .chase-note { padding:7px 9px; font-size:10px; }
 body:not(.result-page) .chase-action,
 body:not(.result-page) .chase-clear { min-height:42px; padding:9px 12px; font-size:14px; }
 
-/* V2.8.32 自适应全屏展示：按可用高度逐级调整，不做整页缩放 */
+/* V2.8.33 自适应全屏展示：按可用高度逐级调整，不做整页缩放 */
 body:not(.result-page) {
   height:100vh;
   height:100dvh;
@@ -969,6 +969,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   </div>
   </div>
   <div class="feature-panel" id="chaseControls" hidden>
+    <div class="query-page-message" id="chasePageMessage" role="status" aria-live="polite"></div>
     <div class="chase-grid">
       <div><label class="chase-label" for="chaseStation">我所在的车站</label><select id="chaseStation" class="chase-select"></select></div>
       <div><label class="chase-label" for="chaseTarget">输入目标表号或车次</label><input id="chaseTarget" class="chase-target" inputmode="numeric" maxlength="4" placeholder="表号如31 / 车次如1803"></div>
@@ -998,7 +999,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       <div class="import-status" id="importStatus"></div>
       <div id="noDataHint" style="display:none;font-size:12px;color:#e53e3e;margin-bottom:8px;">当前模式暂无运行图，请导入</div>
       <div class="reset-link" onclick="resetCurrent()">清除当前运行图</div>
-      <div class="app-meta-tag" aria-label="列车查询版本 V2.8.32 自适应全屏展示"><strong>🚇 列车查询</strong><span>1号线</span><b>V2.8.32</b></div>
+      <div class="app-meta-tag" aria-label="列车查询版本 V2.8.33 自适应全屏展示"><strong>🚇 列车查询</strong><span>1号线</span><b>V2.8.33</b></div>
     </div>
   </div><!-- /card-left -->
 
@@ -1097,11 +1098,13 @@ function hasUsableResult() {
 }
 
 function setQueryPageMessage(message = '') {
-  const box = document.getElementById('queryPageMessage');
-  if (!box) return;
-  const shouldShow = resultViewMode === 'paged' && !!message;
-  box.textContent = shouldShow ? message : '';
-  box.classList.toggle('visible', shouldShow);
+  for (const id of ['queryPageMessage', 'chasePageMessage']) {
+    const box = document.getElementById(id);
+    if (!box) continue;
+    const shouldShow = resultViewMode === 'paged' && !!message;
+    box.textContent = shouldShow ? message : '';
+    box.classList.toggle('visible', shouldShow);
+  }
 }
 
 function applyResultViewMode() {
@@ -1687,7 +1690,9 @@ function chaseQuery() {
     result.innerHTML = '<p class="error-msg">' + message + '</p>';
     setQueryPageMessage(message);
   };
-  if (!station) return fail('请先选择所在车站');
+  if (!station && !raw) return fail('请选择所在车站并输入目标表号或车次');
+  if (!station) return fail('请选择所在车站');
+  if (!raw) return fail('请输入目标表号或车次');
   if (!/^\d{1,4}$/.test(raw)) {
     return fail('请输入1～3位表号或4位车次');
   }
@@ -2305,6 +2310,14 @@ function query(openResultPage = true) {
 document.getElementById('tableInput').addEventListener('keydown', e => {
   if (e.key === 'Enter') query();
 });
+function clearChaseValidation() {
+  setQueryPageMessage();
+  const result = document.getElementById('result');
+  if (result.querySelector('.error-msg')) result.innerHTML = '';
+}
+document.getElementById('chaseStation').addEventListener('change', clearChaseValidation);
+document.getElementById('chaseTarget').addEventListener('input', clearChaseValidation);
+
 document.getElementById('chaseTarget').addEventListener('keydown', e => {
   if (e.key === 'Enter') chaseQuery();
 });
