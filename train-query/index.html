@@ -624,7 +624,28 @@ button:active { background: #1547b8; }
 .feature-mode-switch { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:5px; border-radius:14px; background:#edf2f7; }
 .feature-mode-btn { margin:0; padding:11px 8px; border:0; border-radius:10px; background:transparent; color:#718096; box-shadow:none; font-size:15px; font-weight:750; }
 .feature-mode-btn.active { background:#fff; color:#1a56db; box-shadow:0 2px 9px #2d5fa51a; }
-.feature-panel[hidden] { display:none !important; }
+/* Both forms contribute to one shared height; inactive controls stay hidden. */
+.feature-panels { display:grid; min-width:0; }
+.feature-panels > .feature-panel { grid-area:1 / 1; min-width:0; }
+.feature-panels > .feature-panel[hidden] {
+  display:block !important;
+  visibility:hidden;
+  pointer-events:none;
+}
+#queryControls { display:flex; flex-direction:column; }
+.feature-panels > #queryControls[hidden] { display:flex !important; }
+.query-fields { flex:1; display:flex; flex-direction:column; justify-content:center; }
+.query-fields .input-row { flex-shrink:0; }
+body:not(.result-page) .query-fields .station-row { margin-top:18px; }
+body:not(.result-page) .query-fields .station-time-row { margin-top:18px; }
+#queryControls > .query-action-row { margin-top:16px; }
+#chaseControls .chase-grid { height:100%; display:flex; flex-direction:column; }
+#chaseControls .chase-action-row { margin-top:auto; }
+@media (max-height:700px) and (orientation:portrait) {
+  body:not(.result-page) .query-fields .station-row,
+  body:not(.result-page) .query-fields .station-time-row { margin-top:10px; }
+  #queryControls > .query-action-row { margin-top:10px; }
+}
 .chase-grid { display:grid; gap:12px; }
 .chase-label { display:block; margin:0 0 6px; color:#4a5568; font-size:13px; font-weight:700; }
 .chase-target, .chase-select { width:100%; min-height:48px; border:1px solid #d9e2ec; border-radius:12px; background:#fff; color:#1a202c; font-size:16px; font-weight:650; padding:0 13px; }
@@ -635,6 +656,7 @@ button:active { background: #1547b8; }
 .safety-custom-select { width:140px; min-height:44px; margin-top:8px; border:1px solid #d9e2ec; border-radius:11px; background:#fff; color:#1a202c; padding:0 12px; font-size:15px; font-weight:700; text-align:center; outline:none; }
 .safety-custom-select[hidden] { display:none; }
 .chase-note { padding:10px 11px; border-radius:10px; background:#f4f7fb; color:#718096; font-size:12px; line-height:1.55; }
+.query-action-row { margin-top:12px; }
 .chase-action-row { display:grid; grid-template-columns:1.55fr 1fr; gap:8px; margin-top:2px; }
 .chase-action { width:100%; margin:0; }
 .chase-clear { width:100%; margin:0; }
@@ -682,7 +704,7 @@ body:not(.result-page) .chase-note { padding:7px 9px; font-size:10px; }
 body:not(.result-page) .chase-action,
 body:not(.result-page) .chase-clear { min-height:42px; padding:9px 12px; font-size:14px; }
 
-/* V2.8.33 自适应全屏展示：按可用高度逐级调整，不做整页缩放 */
+/* V2.8.34 自适应全屏展示：按可用高度逐级调整，不做整页缩放 */
 body:not(.result-page) {
   height:100vh;
   height:100dvh;
@@ -940,13 +962,13 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       <button type="button" class="feature-mode-btn" id="featureChase" onclick="setFeatureMode('chase')">追车模式</button>
     </div>
   </div>
+  <div class="feature-panels">
   <div class="feature-panel" id="queryControls">
+  <div class="query-fields">
   <div class="input-label">输入表号或车次</div>
   <div class="input-row">
     <input type="text" id="tableInput" placeholder="表号如31 / 车次如1803"
       maxlength="4" inputmode="numeric" autocomplete="off" />
-    <button onclick="query()">查询</button>
-    <button type="button" class="clear-btn" onclick="clearAll()">清空</button>
   </div>
   <div class="query-page-message" id="queryPageMessage" role="status" aria-live="polite"></div>
   <div class="station-row">
@@ -967,12 +989,16 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     </div>
     <div class="station-time-cycle-hint">点击选择时间 · 都不选则使用当前时间</div>
   </div>
+  </div><!-- /query-fields -->
+  <div class="chase-action-row query-action-row">
+    <button type="button" class="chase-action" onclick="query()">查询</button>
+    <button type="button" class="clear-btn chase-clear" onclick="clearAll()">清空</button>
+  </div>
   </div>
   <div class="feature-panel" id="chaseControls" hidden>
-    <div class="query-page-message" id="chasePageMessage" role="status" aria-live="polite"></div>
     <div class="chase-grid">
-      <div><label class="chase-label" for="chaseStation">我所在的车站</label><select id="chaseStation" class="chase-select"></select></div>
-      <div><label class="chase-label" for="chaseTarget">输入目标表号或车次</label><input id="chaseTarget" class="chase-target" inputmode="numeric" maxlength="4" placeholder="表号如31 / 车次如1803"></div>
+      <div><label class="chase-label" for="chaseStation">我所在的车站</label><select id="chaseStation" class="chase-select" aria-describedby="chaseStationMessage"></select><div class="query-page-message" id="chaseStationMessage" role="status" aria-live="polite"></div></div>
+      <div><label class="chase-label" for="chaseTarget">输入目标表号或车次</label><input id="chaseTarget" class="chase-target" inputmode="numeric" maxlength="4" placeholder="表号如31 / 车次如1803" aria-describedby="chaseTargetMessage"><div class="query-page-message" id="chaseTargetMessage" role="status" aria-live="polite"></div></div>
       <div class="station-time-row">
         <span class="station-time-label">最早出发时间（只选小时按整点计算）</span>
         <div class="station-time-controls">
@@ -984,12 +1010,14 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       </div>
       <div><span class="chase-label">安全余量</span><div id="safetyChips" class="safety-chips" role="group" aria-label="安全余量"><button type="button" class="safety-chip active" data-minutes="2">2分钟</button><button type="button" class="safety-chip" data-minutes="4">4分钟</button><button type="button" class="safety-chip" data-minutes="6">6分钟</button><button type="button" class="safety-chip" data-minutes="8">8分钟</button><button type="button" class="safety-chip" data-custom="true">自定义</button></div><select id="safetyCustom" class="safety-custom-select" aria-label="自定义安全余量（分钟）" hidden></select></div>
       <div class="chase-note">系统将同时计算上下行方案，并自动衔接目标车辆折返后的下一车次。</div>
+      <div class="query-page-message" id="chasePageMessage" role="status" aria-live="polite"></div>
       <div class="chase-action-row">
         <button type="button" class="chase-action" onclick="chaseQuery()">开始计算</button>
         <button type="button" class="clear-btn chase-clear" onclick="clearChase()">清空</button>
       </div>
     </div>
   </div>
+  </div><!-- /feature-panels -->
     <div class="import-section">
       <div class="data-source" id="dataSource">当前数据：内置运行图 (PR2607)</div>
       <label class="import-btn">
@@ -999,7 +1027,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       <div class="import-status" id="importStatus"></div>
       <div id="noDataHint" style="display:none;font-size:12px;color:#e53e3e;margin-bottom:8px;">当前模式暂无运行图，请导入</div>
       <div class="reset-link" onclick="resetCurrent()">清除当前运行图</div>
-      <div class="app-meta-tag" aria-label="列车查询版本 V2.8.33 自适应全屏展示"><strong>🚇 列车查询</strong><span>1号线</span><b>V2.8.33</b></div>
+      <div class="app-meta-tag" aria-label="列车查询版本 V2.8.34 自适应全屏展示"><strong>🚇 列车查询</strong><span>1号线</span><b>V2.8.34</b></div>
     </div>
   </div><!-- /card-left -->
 
@@ -1098,11 +1126,21 @@ function hasUsableResult() {
 }
 
 function setQueryPageMessage(message = '') {
-  for (const id of ['queryPageMessage', 'chasePageMessage']) {
+  const bothMissing = message === '请选择所在车站并输入目标表号或车次';
+  const stationMessage = bothMissing || message === '请选择所在车站' ? '请选择所在车站' : '';
+  const targetMessage = bothMissing ? '请输入目标表号或车次'
+    : /表号|车次/.test(message) ? message : '';
+  const messages = {
+    queryPageMessage: featureMode === 'query' ? message : '',
+    chaseStationMessage: featureMode === 'chase' ? stationMessage : '',
+    chaseTargetMessage: featureMode === 'chase' ? targetMessage : '',
+    chasePageMessage: featureMode === 'chase' && !stationMessage && !targetMessage ? message : ''
+  };
+  for (const [id, text] of Object.entries(messages)) {
     const box = document.getElementById(id);
     if (!box) continue;
-    const shouldShow = resultViewMode === 'paged' && !!message;
-    box.textContent = shouldShow ? message : '';
+    const shouldShow = resultViewMode === 'paged' && !!text;
+    box.textContent = shouldShow ? text : '';
     box.classList.toggle('visible', shouldShow);
   }
 }
@@ -1116,6 +1154,7 @@ function applyResultViewMode() {
 function setFeatureMode(nextMode) {
   if (nextMode !== 'query' && nextMode !== 'chase') return;
   featureMode = nextMode;
+  setQueryPageMessage();
   pendingResultPageOpen = false;
   hasActiveQuery = false;
   document.getElementById('featureQuery').classList.toggle('active', nextMode === 'query');
@@ -2379,7 +2418,7 @@ if ('serviceWorker' in navigator) {
     el.addEventListener('mouseleave', off);
   }
   // 查询按钮 + 清空按钮（input-row 内的 button 和 .clear-btn）
-  document.querySelectorAll('.input-row button, .clear-btn').forEach(addPress);
+  document.querySelectorAll('.query-action-row button, .clear-btn').forEach(addPress);
 })();
 
 </script>
