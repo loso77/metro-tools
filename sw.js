@@ -1,11 +1,11 @@
-const CACHE_NAME = "metro-tools-v2.8.37-isolated-train-cache-vehicle-lab-v0.1.22";
+const CACHE_NAME = "metro-tools-v2.8.38-isolated-train-cache-vehicle-lab-v0.1.22";
 const APP_ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./icon.svg",
   "./train-query/",
-  "./train-query/?v=2.8.37",
+  "./train-query/?v=2.8.38",
   "./train-query/index.html",
   "./train-query/manifest.json",
   "./train-query/sw.js",
