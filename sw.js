@@ -1,11 +1,11 @@
-const CACHE_NAME = "metro-tools-v2.8.32-adaptive-fullscreen-preview-vehicle-lab-v0.1.22";
+const CACHE_NAME = "metro-tools-v2.8.36-isolated-train-cache-vehicle-lab-v0.1.22";
 const APP_ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./icon.svg",
   "./train-query/",
-  "./train-query/?v=2.8.7",
+  "./train-query/?v=2.8.36",
   "./train-query/index.html",
   "./train-query/manifest.json",
   "./train-query/sw.js",
@@ -55,7 +55,7 @@ self.addEventListener("fetch", event => {
 
   if (event.request.mode === "navigate") {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: "no-cache" })
         .then(response => {
           if (response.ok && response.type === "basic") {
             const copy = response.clone();
@@ -64,15 +64,18 @@ self.addEventListener("fetch", event => {
           return response;
         })
         .catch(async () => {
-          return await caches.match(event.request, { ignoreSearch: true }) ||
-            await caches.match("./index.html", { ignoreSearch: true });
+          const cache = await caches.open(CACHE_NAME);
+          const page = await cache.match(event.request, { ignoreSearch: true });
+          if (page) return page;
+          const fallback = new URL(url.pathname.endsWith("/") ? url.pathname + "index.html" : url.pathname, url.origin);
+          return await cache.match(fallback.href, { ignoreSearch: true }) || Response.error();
         })
     );
     return;
   }
 
   event.respondWith(
-    caches.match(event.request).then(cached => {
+    caches.open(CACHE_NAME).then(cache => cache.match(event.request)).then(cached => {
       const networkUpdate = fetch(event.request)
         .then(response => {
           if (response.ok && response.type === "basic") {

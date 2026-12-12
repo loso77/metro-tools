@@ -1,4 +1,4 @@
-const CACHE = 'pr2607-network-fallback-v19-chase-plan-validation';
+const CACHE = 'pr2607-network-fallback-v20-isolated-cache';
 const APP_SHELL = ['./index.html', './manifest.json'];
 const NETWORK_TIMEOUT_MS = 1500;
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
@@ -10,7 +10,7 @@ function timeout(ms) {
 }
 
 async function fetchAndCache(request) {
-  const response = await fetch(request);
+  const response = await fetch(request, { cache: 'no-cache' });
   if (response && response.ok && response.type === 'basic') {
     const cache = await caches.open(CACHE);
     await cache.put(request, response.clone());
@@ -25,15 +25,17 @@ async function networkFirst(request, event) {
   try {
     return await Promise.race([networkRequest, timeout(NETWORK_TIMEOUT_MS)]);
   } catch (_) {
-    const cachedPage = await caches.match(request, { ignoreSearch: true }) ||
-                       await caches.match(INDEX_URL, { ignoreSearch: true });
+    const cache = await caches.open(CACHE);
+    const cachedPage = await cache.match(request, { ignoreSearch: true }) ||
+                       await cache.match(INDEX_URL, { ignoreSearch: true });
     if (cachedPage) return cachedPage;
     return networkRequest;
   }
 }
 
 async function staleWhileRevalidate(request, event) {
-  const cached = await caches.match(request, { ignoreSearch: true });
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(request, { ignoreSearch: true });
   const networkRequest = fetchAndCache(request);
   event.waitUntil(networkRequest.then(() => undefined).catch(() => undefined));
   return cached || networkRequest;

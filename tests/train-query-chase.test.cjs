@@ -160,3 +160,27 @@ test('page integration: riding, staying, empty target and failed validation', ()
   nodes.chaseStation.value='A';nodes.chaseHour.value='';nodes.chaseMinute.value='05';vm.runInContext('chaseQuery()',ctx);assert.match(nodes.result.innerHTML,/请先选择小时/);
   nodes.chaseHour.value='10';ctx.fixture={'01':[]};vm.runInContext('DATA=fixture;chaseQuery()',ctx);assert.match(nodes.result.innerHTML,/暂无运行记录/);
 });
+
+test('missing weekend table 16 reports under chase target and never leaks across modes', () => {
+  const ids=['queryPageMessage','chasePageMessage','chaseStationMessage','chaseTargetMessage','chaseStation','chaseTarget','chaseHour','chaseMinute','safetyCustom','result','hint','featureQuery','featureChase','queryControls','chaseControls'];
+  const nodes=Object.fromEntries(ids.map(id=>[id,{value:'',textContent:'',innerHTML:'',style:{},classList:{toggle(name,value){this[name]=value;}}}]));
+  nodes.chaseStation.value='军事博物馆';nodes.chaseTarget.value='16';
+  const context=vm.createContext({
+    document:{getElementById:id=>nodes[id],querySelector:selector=>selector.includes('safetyChips')?{dataset:{minutes:'2'}}:null},
+    featureMode:'chase',resultViewMode:'paged',DATA:{'37':[]},showQueryPage(){}
+  });
+  for(const name of ['setQueryPageMessage','setFeatureMode','chaseTargetRows','chaseQuery']) {
+    const start=source.indexOf('function '+name+'(');
+    vm.runInContext(source.slice(start,source.indexOf('\n}',start)+2),context);
+  }
+  vm.runInContext('chaseQuery()',context);
+  assert.match(nodes.chaseTargetMessage.textContent,/未找到“16”对应的表号或车次/);
+  assert.equal(nodes.chaseTargetMessage.classList.visible,true);
+  assert.equal(nodes.queryPageMessage.textContent,'');
+  vm.runInContext("setFeatureMode('query')",context);
+  assert.equal(nodes.queryPageMessage.textContent,'');assert.equal(nodes.chaseTargetMessage.textContent,'');assert.equal(nodes.result.innerHTML,'');
+  vm.runInContext("setQueryPageMessage('未找到表号16')",context);
+  assert.equal(nodes.chaseTargetMessage.textContent,'');
+  vm.runInContext("setFeatureMode('chase')",context);
+  assert.equal(nodes.queryPageMessage.textContent,'');assert.equal(nodes.chaseTargetMessage.textContent,'');
+});
