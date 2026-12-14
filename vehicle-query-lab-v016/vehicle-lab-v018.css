@@ -3239,3 +3239,65 @@ body.vehicle-lab-refined .between-icon {
 body.vehicle-lab-refined .vehicle-manager-tools {
   gap: 6px;
 }
+
+/* Vehicle lab 0.2 */
+body.vehicle-lab-refined .vehicle-lab-brand {display:none}
+body.vehicle-lab-refined .vehicle-query-hero {min-height:72px}
+body.vehicle-lab-refined .clock {font-size:clamp(32px,9vw,44px)}
+body.vehicle-lab-refined .vehicle-control-card {padding:12px;gap:8px}
+body.vehicle-lab-refined .vehicle-control-card > .mode-tabs {margin:0;align-self:flex-end;width:156px}
+#labModes,#labPanels,#labData {order:10}
+#labModes,.lcActions,#lcMargin,.lcRow {display:flex;align-items:center;gap:7px}
+#labModes {border-radius:13px;padding:4px;background:#212226}
+#labModes button,#labPanels .lcActions button,#lcMargin>* {flex:1;min-width:0;margin:0;padding:0;height:39px;min-height:0;color:#e0e3ea;background:#27282d;font-size:15px;border:none;border-radius:10px;box-shadow:none}
+#labModes button[aria-pressed=true] {color:#0c1016;background:#f5f6f8}
+#labPanels {display:grid;grid-template-columns:minmax(0,1fr)}
+#labPanels>section {display:flex!important;flex-direction:column;grid-area:1/1;min-width:0;padding-top:6px}
+#labPanels>section[hidden],#labPanels>section[hidden] * {visibility:hidden!important;pointer-events:none}
+#labPanels .lcActions {margin-top:auto;order:20;padding-top:14px}
+#labPanels .lcActions button {height:45px;font-weight:650}
+#labPanels .lcActions button:first-child,#lcMargin [aria-pressed=true],#lcMargin select:has(option:checked:not([disabled])) {background:#87caff;color:#071621}
+#labPanels .lcActions button:first-child {flex:1.55}
+#labPursuit label,#labLookup .input-label,#labLookup .station-time-label {font-size:15px;color:#eceff5;margin:0 0 6px;line-height:1.4;font-weight:550}
+#labPursuit input,#labPursuit select:not(#lcCustom),#labLookup #tableInput,#labLookup .station-select,#labLookup .station-time-select {width:100%;min-width:0;flex:1;box-sizing:border-box;height:44px;min-height:44px;background-color:#25262a;font-size:16px;color:white;border:1px solid #414248;border-radius:11px;margin:0}
+#labPursuit input,#labPursuit select:not(#lcCustom){padding:0 10px;appearance:auto}
+#labLookup #tableInput {padding-right:116px;letter-spacing:0}
+#labLookup #tableInput::placeholder {letter-spacing:0;font-size:13px}
+#labLookup .vehicle-inline-select {width:110px;height:38px;font-size:14px}
+#labLookup .vehicle-input-shell {height:44px}
+#labLookup .view-mode-row {order:10;margin:10px 0}
+#labLookup #queryPageMessage {order:5;margin:0;min-height:22px;padding:2px 5px;font-size:12px}
+#labLookup .input-row {margin:0}
+#labLookup .station-row,#labLookup .station-time-row {margin:10px 0}
+#labLookup .station-time-row {margin-top:16px}
+#labLookup .vehicle-resolved-choices {right:115px}
+#labPursuit #lcVehicle {flex:0 0 36%}
+.lcNote {min-height:26px;font-size:12px;color:#93cfff;padding:3px 2px}
+.lcNote.invalid {color:#ff9898}
+#lcTime {color:#abb2c0;text-align:center}
+#lcTime.invalid {color:#ff9898}
+#lcMargin {gap:5px}
+#lcMargin>* {font-size:13px;text-align:center;appearance:none;height:36px}
+#labData {border-top:1px solid #303238;padding-top:9px;color:#a1b1c3;font-size:13px}
+#labData summary {cursor:pointer;text-align:right}
+.lcResult {color:#edf0f6;text-align:left;padding:12px 0;line-height:1.65}
+.lcResult h2 {font-size:29px;margin:14px 0}
+.lcResult h3 {color:#8ecfff;font-size:17px;margin:6px 0}
+.lcResult p,.lcResult small {color:#b9c1cd;font-size:14px;margin:12px 0}
+.lcResult div {border-left:3px solid #78bdff;padding:9px 12px;font-size:16px}
+.lcResult .warn,.lcResult .good {background:#322718;color:#ffce84;padding:11px;border-radius:12px}
+.lcResult .good {background:#112c24;color:#94e6bd}
+#labSchedule {order:3;display:flex;align-items:center;justify-content:space-between;gap:6px}
+#labSchedule .mode-tabs {flex:none;width:140px;margin:0}
+#labSchedule .mode-tab {min-height:31px;padding:3px;font-size:13px}
+#labSchedule #dataSource {margin:0;color:#aab4c2;text-align:left;font-size:12px;overflow-wrap:anywhere}
+#vehicleDatePanel {margin:0;padding:6px 8px}
+#vehicleDatePanel .vehicle-data-status {color:#aab4c2;margin:4px 0 0}
+#labLookup #queryPageMessage {display:block;visibility:hidden}
+#labLookup #queryPageMessage.visible {visibility:visible}
+#labPanels #labLookup[hidden] #queryPageMessage {visibility:hidden}
+@media(max-height:760px) {
+ body.vehicle-lab-refined .vehicle-control-card {gap:5px;padding:9px}
+ #labPanels .lcActions {padding-top:9px}
+ #labLookup .station-row,#labLookup .station-time-row {margin:4px 0}
+}

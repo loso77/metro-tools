@@ -520,6 +520,327 @@
     return '<span class="vehicle-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="4" y="3" width="16" height="14" rx="4"></rect><path d="M8 7h8M8 12h.01M16 12h.01M7 17l-2 4M17 17l2 4M7 21h10"></path></svg></span>';
   }
 
+  // Keep this offline copy in sync with train-query (covered by parity test).
+function chaseServiceSec(time) {
+  const sec = toSec(time);
+  return sec < 3 * 3600 ? sec + 86400 : sec;
+}
+
+function chaseTimeText(sec) {
+  const value = ((sec % 86400) + 86400) % 86400;
+  return (sec >= 86400 ? '次日 ' : '') + String(Math.floor(value / 3600)).padStart(2, '0') + ':' +
+    String(Math.floor((value % 3600) / 60)).padStart(2, '0') + ':' +
+    String(Math.floor(value % 60)).padStart(2, '0');
+}
+
+function chaseJourneys() {
+  const journeys = [];
+  for (const table of Object.keys(DATA || {})) {
+    const rows = [...(DATA[table] || [])].sort((a, b) => chaseServiceSec(a.a) - chaseServiceSec(b.a));
+    let current = [];
+    let train = '';
+    for (const row of rows) {
+      const nextTrain = [row.c || '', row.d || '', row.o || '', row.e || ''].join('|');
+      if (current.length && nextTrain !== train) {
+        journeys.push({ table, train: String(current[0].c || ''), rows: current });
+        current = [];
+      }
+      train = nextTrain;
+      current.push(row);
+    }
+    if (current.length) journeys.push({ table, train: String(current[0].c || ''), rows: current });
+  }
+  return journeys;
+}
+
+function chasePassengerStation(name) {
+  return !!name && !/(车辆段|段一|段二|古段|洞口|28G)/.test(name);
+}
+
+function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys) {
+  if (!chasePassengerStation(station) || !Number.isFinite(start) || !Number.isInteger(safetyMinutes) || safetyMinutes < 1 || safetyMinutes > 30) return null;
+  const goals = new Map();
+  for (const goal of targetRows) {
+    if (!chasePassengerStation(goal.s) || !['up', 'down'].includes(goal.d)) continue;
+    const arrival = chaseServiceSec(goal.a);
+    if (!Number.isFinite(arrival) || arrival < start) continue;
+    if (!goals.has(goal.s)) goals.set(goal.s, []);
+    goals.get(goal.s).push(goal);
+  }
+  let best = null;
+  function consider(ride, own, ownArrival) {
+    for (const goal of goals.get(own.s) || []) {
+      const targetArrival = chaseServiceSec(goal.a);
+      if (ownArrival + safetyMinutes * 60 > targetArrival) continue;
+      const candidate = { ride, own, goal, ownArrival, targetArrival, lead:targetArrival - ownArrival };
+      if (!best || targetArrival < best.targetArrival ||
+          (targetArrival === best.targetArrival && ((!ride && best.ride) ||
+            (!!ride === !!best.ride && ownArrival < best.ownArrival)))) best = candidate;
+    }
+  }
+  // Staying at the origin is a real option; its ready time is now, not an earlier train arrival.
+  consider(null, { s:station }, start);
+  for (const journey of journeys) {
+    for (let idx = 0; idx < journey.rows.length - 1; idx++) {
+      const board = journey.rows[idx];
+      if (board.s !== station || !['up', 'down'].includes(board.d)) continue;
+      const depart = chaseServiceSec(board.p);
+      if (!Number.isFinite(depart) || depart < start || (best && depart > best.targetArrival)) continue;
+      const ride = { journey, idx, board, depart };
+      let previousDeparture = depart;
+      for (const own of journey.rows.slice(idx + 1)) {
+        const arrival = chaseServiceSec(own.a);
+        const departure = chaseServiceSec(own.p);
+        // Never construct a ride across backwards or invalid timetable records.
+        if (!Number.isFinite(arrival) || !Number.isFinite(departure) || arrival < previousDeparture || departure < arrival) break;
+        previousDeparture = departure;
+        if (isDepot(own.s) || /28G/.test(own.s)) break;
+        if (!chasePassengerStation(own.s)) continue;
+        consider(ride, own, arrival);
+      }
+    }
+  }
+  return best;
+}
+
+function chaseVehicleState(targetRows, start) {
+  const previous = [...targetRows].reverse().find(r => chaseServiceSec(r.a) <= start) || null;
+  const next = targetRows.find(r => chaseServiceSec(r.a) > start) || null;
+  const lastReturn = [...targetRows].reverse().find(r => isDepot(r.s) && r.e === r.s && chaseServiceSec(r.a) <= start) || null;
+  const nextOut = targetRows.find(r => isDepot(r.s) && r.o === r.s && chaseServiceSec(r.p) > start) || null;
+  const nextReturn = targetRows.find(r => isDepot(r.s) && r.e === r.s && chaseServiceSec(r.a) > start) || null;
+  const events = [];
+  for (const row of targetRows) {
+    if (isDepot(row.s) && row.e === row.s && chaseServiceSec(row.a) <= start) events.push({ time:chaseServiceSec(row.a), kind:'in', row });
+    if (isDepot(row.s) && row.o === row.s && chaseServiceSec(row.p) <= start) events.push({ time:chaseServiceSec(row.p), kind:'out', row });
+  }
+  events.sort((a, b) => a.time - b.time || (a.kind === b.kind ? 0 : a.kind === 'out' ? 1 : -1));
+  const latest = events[events.length - 1];
+  const atDepot = !!((latest && latest.kind === 'in') || (!latest && nextOut && (!previous || previous === nextOut)));
+  const direction = previous && previous.d === 'down' ? '下行' : previous && previous.d === 'up' ? '上行' : '';
+  const run = previous && previous.c ? '（' + previous.c + '次）' : '';
+  const depot = atDepot ? dispName(latest && latest.kind === 'in' ? latest.row.s : nextOut.s) : '';
+  let text;
+  if (atDepot) text = '目标车辆位于' + depot + (nextOut ? '，计划' + chaseTimeText(chaseServiceSec(nextOut.p)) + '出库' : '，今日无后续出库记录');
+  else if (!previous) text = '目标车辆尚未开始运行图中的首个车次';
+  else if (start < chaseServiceSec(previous.p)) text = '目标车辆停靠' + direction + dispName(previous.s) + run;
+  else if (next && String(previous.c) === String(next.c) && previous.d === next.d) text = '目标车辆正从' + direction + dispName(previous.s) + '驶向' + dispName(next.s) + run;
+  else if (next && !isDepot(next.s) && (next.o === previous.s || next.s === previous.s)) text = '目标车辆在' + dispName(previous.s) + '等待接续车次' + (previous.d !== next.d ? '（折返）' : '');
+  else if (next) text = '目标车辆已驶出' + direction + dispName(previous.s) + run + '，等待后续运行记录';
+  else text = '目标车辆已结束运行图中的已知运行记录';
+  return { previous, next, lastReturn, nextOut, nextReturn, atDepot, depot, text };
+}
+
+function chaseTurnText(targetRows, start, meetTime) {
+  const state = chaseVehicleState(targetRows, start);
+  let previous = state.previous;
+  const turns = [];
+  for (const row of targetRows) {
+    const arrival = chaseServiceSec(row.a);
+    if (arrival <= start || arrival > meetTime) continue;
+    if (previous && previous.d && row.d && previous.d !== row.d && !isDepot(row.s)) {
+      const connected = previous.s === row.s || previous.s === row.o;
+      const where = dispName(row.o || row.s);
+      turns.push((connected ? '在' + where + '折返为' : '后续接续为') +
+        (row.d === 'down' ? '下行' : '上行') + (row.c ? row.c + '次' : '列车'));
+    }
+    previous = row;
+  }
+  return turns.length ? '，随后' + turns.join('，再') : '';
+}
+
+function chaseTargetRows(raw) {
+  if (/^\d{4}$/.test(raw)) {
+    const tables = Object.keys(DATA || {}).filter(table => (DATA[table] || []).some(r => String(r.c || '') === raw));
+    if (tables.length > 1) return { error:'该车次对应多个表号，请改用目标表号计算' };
+    return tables.length ? { table:tables[0], rows:DATA[tables[0]], label:'车次 ' + raw } : null;
+  }
+  const numeric = String(Number(raw));
+  const key = DATA[raw] ? raw : DATA[numeric] ? numeric : numeric.padStart(2, '0');
+  return DATA[key] ? { table: key, rows: DATA[key], label: '表号 ' + raw } : null;
+}
+
+  let chasing = false;
+  function initChase() {
+    const card = document.querySelector('.vehicle-control-card');
+    const pick = selector => card.querySelector(selector);
+    const controls = ['.input-label','.input-row','#queryPageMessage','.station-row','.station-time-row','.view-mode-row'].map(pick);
+    const imports = pick('.import-section');
+    card.insertAdjacentHTML('beforeend', `
+      <nav id="labModes"><button id="labQuery">查询模式</button><button id="labChase">追车模式</button></nav>
+      <div id="labPanels">
+        <section id="labLookup"></section>
+        <section id="labPursuit" hidden>
+          <label for="lcTarget">输入目标表号、车次或选择车号</label>
+          <div class="lcRow"><input id="lcTarget" placeholder="表号或车次" autocomplete="off" inputmode="numeric" maxlength="4">
+          <select id="lcVehicle" aria-label="目标车号"></select></div>
+          <div class="lcNote" id="lcMessage" role="status"></div>
+          <label for="lcStation">我所在的车站</label>
+          <select id="lcStation"></select>
+          <div class="lcNote" id="lcStationMessage" role="status"></div>
+          <label for="lcHour">最早出发时间</label>
+          <div class="lcRow"><select id="lcHour" aria-label="出发小时"></select>：<select id="lcMinute" aria-label="出发分钟"></select></div>
+          <div class="lcNote" id="lcTime" role="status"></div>
+          <label>安全余量</label>
+          <div id="lcMargin"><button>2 分钟</button><button>4 分钟</button><button>6 分钟</button><button>8 分钟</button>
+          <select id="lcCustom" aria-label="自定义安全余量"><option value="" disabled>自定义</option></select></div>
+          <div class="lcActions"><button id="lcRun">开始计算</button><button id="lcClear">清空</button></div>
+        </section>
+      </div>
+      <details id="labData"><summary>运行图管理　·　V0.2.0</summary></details>`);
+    $('labData').append(imports);
+    const schedule=document.createElement('div');
+    schedule.id='labSchedule';
+    card.prepend(schedule);
+    schedule.append($('dataSource'),pick('.mode-tabs'));
+    $('labLookup').append(...controls);
+    const buttons = document.createElement('div');
+    buttons.className = 'lcActions';
+    buttons.append(...controls[1].querySelectorAll(':scope > button'));
+    $('labLookup').append(buttons);
+    for (const key of ['Hour','Minute']) $('lc'+key).innerHTML = $('station'+key).innerHTML;
+    for (let n=1;n<=30;n++) $('lcCustom').add(new Option(n+' 分钟',n));
+    $('lcCustom').onchange = () => setMargin(Number($('lcCustom').value), true);
+    document.querySelectorAll('#lcMargin button').forEach((b,i)=>b.onclick=()=>setMargin(2*i+2));
+    $('labQuery').onclick=()=>selectPanel(false);
+    $('labChase').onclick=()=>selectPanel(true);
+    $('lcTarget').oninput=()=>{ $('lcVehicle').value=''; refreshChase(); };
+    $('lcTarget').onkeydown=e=>{if(e.key==='Enter') runChase();};
+    $('lcVehicle').onchange=()=>{ if($('lcVehicle').value) $('lcTarget').value=''; refreshChase(); };
+    for(const id of ['lcHour','lcMinute','lcStation']) $(id).onchange=refreshChase;
+    $('lcRun').onclick=runChase;
+    $('tableInput').placeholder='表号 / 车次';
+    $('tableInput').addEventListener('input',()=>setQueryPageMessage());
+    $('vehicleQuerySelect').addEventListener('change',()=>setQueryPageMessage());
+    $('lcClear').onclick=()=>{
+      for(const id of ['lcTarget','lcVehicle','lcStation','lcHour','lcMinute']) $(id).value='';
+      setMargin(2);
+      selectPanel(true);
+    };
+    $('stationSelect').addEventListener('stationsready',refreshChase);
+    setMargin(2);
+    selectPanel(false);
+  }
+
+  function setMargin(n, custom=false) {
+    $('lcMargin').dataset.value=n;
+    document.querySelectorAll('#lcMargin button').forEach((b,i)=>b.setAttribute('aria-pressed',!custom && n===2*i+2));
+    $('lcCustom').value=custom ? String(n) : '';
+  }
+
+  function selectPanel(active) {
+    chasing=active;
+    hasActiveQuery=false;
+    showQueryPage(false);
+    $('labLookup').hidden=active;
+    $('labPursuit').hidden=!active;
+    $('labQuery').setAttribute('aria-pressed',!active);
+    $('labChase').setAttribute('aria-pressed',active);
+    document.body.classList.toggle('paged-mode',active || resultViewMode==='paged');
+    $('result').replaceChildren();
+    $('hint').style.display=active?'none':'';
+    setQueryPageMessage();
+    setResultPageTitle(active?'追车结果':'查询结果');
+    refreshChase();
+  }
+
+  function chaseStart() {
+    const now=new Date();
+    return $('lcHour').value ? $('lcHour').value+':'+($('lcMinute').value||'00')+':00'
+      : [now.getHours(),now.getMinutes(),now.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
+  }
+
+  function chaseNote(id,text,error=false) {
+    $(id).classList.toggle('invalid',error);
+    $(id).textContent=text;
+  }
+
+  function refreshChase() {
+    if (!$('lcVehicle')) return;
+    const station=$('lcStation'), previous=station.value;
+    station.innerHTML=$('stationSelect').innerHTML;
+    station.options[0].text='选择所在车站';
+    station.value=previous;
+    const select=$('lcVehicle'), v=select.value;
+    const time=chaseStart();
+    const map=mappingAt(selectedServiceDate,time);
+
+    const vehicles=Object.values(map).sort();
+    select.replaceChildren(new Option(vehicles.length?'选择车号':dayData(selectedServiceDate)?'暂无对应':'未导入车号',''));
+    for (const id of vehicles) select.add(new Option(id+' 车',id));
+    select.disabled=!vehicles.length;
+    select.value=v;
+    const key=v && tableForVehicle(map,v);
+    chaseNote('lcMessage',key ? time.slice(0,5)+'　'+v+' 车 · '+key+' 号表' : v?'该时间无对应表号，请重新选择':'',!!v&&!key);
+    chaseNote('lcStationMessage','');
+    chaseNote('lcTime','不选使用当前时间，只选小时按整点计算');
+    if (chasing) { $('result').replaceChildren(); $('hint').style.display='none'; }
+  }
+
+  function runChase() {
+    const station=$('lcStation').value, vehicle=$('lcVehicle').value;
+    const hour=$('lcHour').value, minute=$('lcMinute').value;
+    const time=chaseStart(), start=chaseServiceSec(time);
+    const safety=Number($('lcMargin').dataset.value);
+    if (!$('vehicleServiceDate').options.length) selectedServiceDate=defaultServiceDate();
+    const day=dayData(selectedServiceDate);
+    const compatible=!day || dayScheduleType(day)===mode;
+    const map=compatible ? mappingAt(selectedServiceDate,time) : {};
+    const raw=vehicle ? tableForVehicle(map,vehicle) : $('lcTarget').value.trim();
+    const fail=msg=>chaseNote('lcMessage',msg,true);
+    $('result').replaceChildren();
+    chaseNote('lcMessage','');
+    chaseNote('lcStationMessage',station?'':'请选择所在车站',!station);
+    if (!hour && minute) chaseNote('lcTime','请先选择出发小时',true);
+    if (vehicle && !compatible) return fail('车号计划与当前运行图类型不符，请切换运行图');
+    if (!raw) return fail(vehicle?'该车当前没有对应表号':'请输入表号、车次或选择车号');
+    if (!Object.keys(DATA || {}).length) return fail('当前模式暂无运行图，请先导入');
+    if (!/^\d{1,4}$/.test(raw)) return fail('请输入 1～3 位表号或 4 位车次');
+    const target=chaseTargetRows(raw);
+    if (!target || target.error || !target.rows.length) return fail(target?.error || '当前运行图未找到对应表号或车次');
+    if (!station || (!hour && minute)) return;
+    if (vehicle && validateMapping(map).length) return fail('车号对应关系存在冲突，请检查换表记录');
+    const table=formatTable(target.table);
+    const rows=[...target.rows].sort((a,b)=>chaseServiceSec(a.a)-chaseServiceSec(b.a));
+    const plan=chaseFindPlan(rows,station,start,safety,chaseJourneys());
+    const state=chaseVehicleState(rows,start);
+    const box=document.createElement('section');
+    box.className='lcResult';
+    function line(tag,text,cls='') {
+      const node=document.createElement(tag);
+      node.className=cls;
+      node.textContent=text;
+      box.append(node);
+    }
+    const direction=r=>r.d==='down'?'下行':'上行';
+    line('small',selectedServiceDate+' · '+(mode==='weekday'?'平日':'双休')+' · '+chaseTimeText(start));
+    line('h3',table+' 号表'+(raw.length===4?' · 查询 '+raw+' 次':'')+(map[table]?' · 查询时 '+map[table]+' 车':''));
+    if (!compatible) line('p','计划与运行图类型不符，仅显示表号和车次','warn');
+    if (plan) {
+      const goal=plan.goal, ride=plan.ride;
+      const meet=compatible && mappingAt(selectedServiceDate,goal.a)[table];
+      line('h2',dispName(goal.s)+(ride?' 下车':' 原站等候'));
+      line('h3',direction(goal)+' '+goal.c+' 次'+(meet?' · 会合时 '+meet+' 车':''));
+      if (map[table] && meet && meet!==map[table]) line('p','该表已安排换车，届时请认准 '+meet+' 车。','warn');
+      if (compatible && day && !meet) line('p','会合时车号未登记，请按表号和车次核对。','warn');
+      line('p',state.text+chaseTurnText(rows,start,plan.targetArrival)+'。');
+      if (ride) line('div',chaseTimeText(ride.depart)+'　'+dispName(station)+'乘坐'+direction(ride.board)+ride.journey.train+' 次');
+      line('div',chaseTimeText(plan.ownArrival)+'　'+(ride?'到达':'留在')+dispName(goal.s)+'，前往'+direction(goal)+'站台');
+      line('div',chaseTimeText(plan.targetArrival)+'　目标列车进站');
+      line('p','提前 '+Math.floor(plan.lead/60)+' 分 '+plan.lead%60+' 秒，满足 '+safety+' 分钟安全余量','good');
+    } else {
+      line('h2',state.atDepot&&!state.nextOut?'已回库':'暂无可行会合方案');
+      line('p',state.text+'。未找到满足 '+safety+' 分钟安全余量的直达或原站等候方案。');
+    }
+    $('result').append(box);
+    chaseNote('lcMessage',vehicle ? vehicle+' 车 · '+table+' 号表' : '');
+    $('hint').style.display='none';
+    setResultPageTitle('追车结果');
+    recordQueryHistory({chase:true,safety,raw,vehicle,station,table,hour,minute,mode,serviceDate:selectedServiceDate,requestedTime:hour?time.slice(0,5):''});
+    showResultPage();
+    if (!isPortraitLayout()) box.scrollIntoView({block:'nearest'});
+  }
+
   function buildInterface() {
     if (document.body.dataset.vehicleLabBuilt === 'true') return;
     document.body.dataset.vehicleLabBuilt = 'true';
@@ -704,6 +1025,7 @@
   }
 
   function refreshVehicleOptions() {
+    refreshChase();
     const select = $('vehicleQuerySelect');
     const mapping = mappingAt(selectedServiceDate, currentQueryTimeText());
     const entries = Object.entries(mapping).filter(([, vehicle]) => formatVehicle(vehicle));
@@ -719,7 +1041,7 @@
     }
     const data = dayData(selectedServiceDate);
     $('vehicleDataStatus').textContent = data
-      ? importProgressText(data) + '，共' + Object.keys(data.base || {}).length + '条初始对应，运行中调整' + (data.adjustments || []).length + '次；当前按' + currentQueryTimeText() + '计算。'
+      ? importProgressText(data) + ' · ' + Object.keys(data.base || {}).length + ' 条初始对应 · 调整 ' + (data.adjustments || []).length + ' 次'
       : '该运营日尚未导入车号；表号、车次和车站查询仍可正常使用。';
     syncManagerButton();
     refreshVehicleResolution();
@@ -912,6 +1234,7 @@
   }
 
   function enhancedQuery(openResultPage = true) {
+    if (chasing) return;
     setResultPageTitle('查询结果');
     const raw = $('tableInput').value.trim();
     const selectedVehicle = $('vehicleQuerySelect').value;
@@ -929,6 +1252,7 @@
     queueDecorate();
     if (historyContext) {
       requestAnimationFrame(() => {
+        if (chasing) return;
         decorateResults();
         recordQueryHistory(historyContext);
       });
@@ -950,6 +1274,7 @@
   }
 
   function decorateResults() {
+    if (chasing) return;
     decorateDepotInfo();
     const data = dayData(selectedServiceDate);
     const mapping = mappingAt(selectedServiceDate, currentQueryTimeText());
@@ -1065,7 +1390,8 @@
     queryHistory.unshift({
       id: createdAt.toString(36) + Math.random().toString(36).slice(2, 7),
       createdAt,
-      summary: queryHistorySummary(context),
+      chase: !!context.chase, safety: context.safety,
+      summary: context.chase ? '追车 · '+context.table+'号表'+(context.vehicle?' · '+context.vehicle+'车':'') : queryHistorySummary(context),
       serviceDate: context.serviceDate,
       mode: context.mode,
       raw: context.raw,
@@ -1100,7 +1426,7 @@
       const detail = [
         formatDateLabel(entry.serviceDate || ''),
         entry.requestedTime ? '指定 ' + entry.requestedTime : '使用当时时间',
-        entry.station && !entry.raw ? '' : (entry.station ? '到站 ' + entry.station : '')
+        entry.chase ? entry.station+'出发 · '+entry.safety+'分钟余量' : entry.station && !entry.raw ? '' : (entry.station ? '到站 ' + entry.station : '')
       ].filter(Boolean).join(' · ');
       return '<article class="vehicle-history-card" data-history-id="' + escapeHtml(entry.id) + '">' +
         '<div class="vehicle-history-card-head"><strong>' + escapeHtml(entry.summary || '列车查询') + '</strong><time>' + escapeHtml(formatHistoryOperationTime(entry.createdAt)) + '</time></div>' +
@@ -1150,6 +1476,7 @@
   }
 
   function viewHistoryEntry(entry) {
+    selectPanel(!!entry.chase);
     closeQueryHistory();
     $('hint').style.display = 'none';
     $('result').innerHTML = entry.resultHtml || '<p class="error-msg">该条历史没有可查看的结果快照</p>';
@@ -1159,6 +1486,7 @@
   }
 
   function rerunHistoryEntry(entry) {
+    selectPanel(!!entry.chase);
     closeQueryHistory();
     setResultPageTitle('查询结果');
     if (entry.serviceDate) selectedServiceDate = entry.serviceDate;
@@ -1166,6 +1494,21 @@
     const dateOption = Array.from($('vehicleServiceDate').options).find(option => option.value === entry.serviceDate);
     if (dateOption) $('vehicleServiceDate').value = entry.serviceDate;
     if (typeof switchMode === 'function' && (entry.mode === 'weekday' || entry.mode === 'weekend')) switchMode(entry.mode);
+    if (entry.chase) {
+      $('lcHour').value=entry.hour;
+      $('lcMinute').value=entry.minute;
+      $('lcVehicle').value='';
+      $('lcTarget').value=entry.vehicle?'':entry.raw;
+      setMargin(entry.safety,![2,4,6,8].includes(entry.safety));
+      refreshChase();
+      $('lcStation').value=entry.station;
+      if (entry.serviceDate!==selectedServiceDate) return chaseNote('lcMessage','原运营日数据已失效',true);
+      if (entry.vehicle) {
+        $('lcVehicle').value=entry.vehicle;
+        if (!$('lcVehicle').value) return chaseNote('lcMessage','原车号已无对应表号',true);
+      }
+      return runChase();
+    }
     $('stationSelect').value = entry.station || '';
     $('stationHour').value = entry.hour || '';
     $('stationMinute').value = entry.minute || '';
@@ -2407,5 +2750,6 @@
   cleanupStore();
   saveStore();
   buildInterface();
+  initChase();
   queueDecorate();
 }());

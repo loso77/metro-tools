@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#1a56db">
 <title>列车查询 · 车号实验版 v0.1</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="vehicle-lab-v018.css?v=0.1.21">
+<link rel="stylesheet" href="vehicle-lab-v018.css?v=0.2.0">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 :root {
@@ -970,7 +970,7 @@ function setResultViewMode(nextMode) {
 }
 
 function showResultPage() {
-  if (resultViewMode !== 'paged' || !isPortraitLayout() || !hasUsableResult()) return;
+  if (!document.body.classList.contains('paged-mode') || !isPortraitLayout() || !hasUsableResult()) return;
   document.body.classList.add('result-page');
   pendingResultPageOpen = false;
   window.scrollTo({ top: 0, behavior: 'auto' });
@@ -1225,6 +1225,7 @@ function refreshStationOptions() {
     sel.appendChild(opt);
   });
   if (seen.has(previous)) sel.value = previous;
+  sel.dispatchEvent(new Event('stationsready'));
 }
 refreshStationOptions();
 window.__stationOptionsReady = true;
@@ -1953,6 +1954,6 @@ if ('serviceWorker' in navigator) {
 })();
 
 </script>
-<script src="vehicle-lab-v018.js?v=0.1.21"></script>
+<script src="vehicle-lab-v018.js?v=0.2.0"></script>
 </body>
 </html>
