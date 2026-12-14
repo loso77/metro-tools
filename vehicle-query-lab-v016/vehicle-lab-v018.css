@@ -3301,3 +3301,6 @@ body.vehicle-lab-refined .vehicle-control-card > .mode-tabs {margin:0;align-self
  #labPanels .lcActions {padding-top:9px}
  #labLookup .station-row,#labLookup .station-time-row {margin:4px 0}
 }
+
+#labPursuit #lcStation {flex:0 0 44px;align-self:stretch}
+#labPursuit .lcRow {flex-shrink:0}

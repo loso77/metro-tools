@@ -671,13 +671,13 @@ function chaseTargetRows(raw) {
       <div id="labPanels">
         <section id="labLookup"></section>
         <section id="labPursuit" hidden>
+          <label for="lcStation">我所在的车站</label>
+          <select id="lcStation"></select>
+          <div class="lcNote" id="lcStationMessage" role="status"></div>
           <label for="lcTarget">输入目标表号、车次或选择车号</label>
           <div class="lcRow"><input id="lcTarget" placeholder="表号或车次" autocomplete="off" inputmode="numeric" maxlength="4">
           <select id="lcVehicle" aria-label="目标车号"></select></div>
           <div class="lcNote" id="lcMessage" role="status"></div>
-          <label for="lcStation">我所在的车站</label>
-          <select id="lcStation"></select>
-          <div class="lcNote" id="lcStationMessage" role="status"></div>
           <label for="lcHour">最早出发时间</label>
           <div class="lcRow"><select id="lcHour" aria-label="出发小时"></select>：<select id="lcMinute" aria-label="出发分钟"></select></div>
           <div class="lcNote" id="lcTime" role="status"></div>
@@ -687,7 +687,7 @@ function chaseTargetRows(raw) {
           <div class="lcActions"><button id="lcRun">开始计算</button><button id="lcClear">清空</button></div>
         </section>
       </div>
-      <details id="labData"><summary>运行图管理　·　V0.2.0</summary></details>`);
+      <details id="labData"><summary>运行图管理　·　V0.2.1</summary></details>`);
     $('labData').append(imports);
     const schedule=document.createElement('div');
     schedule.id='labSchedule';
@@ -723,6 +723,7 @@ function chaseTargetRows(raw) {
   }
 
   function setMargin(n, custom=false) {
+    if (chasing) $('result').replaceChildren();
     $('lcMargin').dataset.value=n;
     document.querySelectorAll('#lcMargin button').forEach((b,i)=>b.setAttribute('aria-pressed',!custom && n===2*i+2));
     $('lcCustom').value=custom ? String(n) : '';
@@ -763,13 +764,14 @@ function chaseTargetRows(raw) {
     station.value=previous;
     const select=$('lcVehicle'), v=select.value;
     const time=chaseStart();
-    const map=mappingAt(selectedServiceDate,time);
-
+    const day=dayData(selectedServiceDate);
+    const compatible=!day || dayScheduleType(day)===mode;
+    const map=compatible ? mappingAt(selectedServiceDate,time) : {};
     const vehicles=Object.values(map).sort();
-    select.replaceChildren(new Option(vehicles.length?'选择车号':dayData(selectedServiceDate)?'暂无对应':'未导入车号',''));
+    select.replaceChildren(new Option(vehicles.length?'选择车号':!compatible?'图别不符':day?'暂无对应':'未导入车号',''));
     for (const id of vehicles) select.add(new Option(id+' 车',id));
     select.disabled=!vehicles.length;
-    select.value=v;
+    select.value=vehicles.includes(v)?v:'';
     const key=v && tableForVehicle(map,v);
     chaseNote('lcMessage',key ? time.slice(0,5)+'　'+v+' 车 · '+key+' 号表' : v?'该时间无对应表号，请重新选择':'',!!v&&!key);
     chaseNote('lcStationMessage','');
@@ -814,17 +816,22 @@ function chaseTargetRows(raw) {
     }
     const direction=r=>r.d==='down'?'下行':'上行';
     line('small',selectedServiceDate+' · '+(mode==='weekday'?'平日':'双休')+' · '+chaseTimeText(start));
-    line('h3',table+' 号表'+(raw.length===4?' · 查询 '+raw+' 次':'')+(map[table]?' · 查询时 '+map[table]+' 车':''));
+    const meet=plan && compatible && mappingAt(selectedServiceDate,plan.goal.a)[table];
+    const targetVehicle=plan ? meet : map[table];
+    line('h3',table+'号表'+(targetVehicle?' · '+targetVehicle+'车':'')+(raw.length===4 && raw!==String(plan?.goal.c)?' · 查询 '+raw+'次':''));
     if (!compatible) line('p','计划与运行图类型不符，仅显示表号和车次','warn');
     if (plan) {
       const goal=plan.goal, ride=plan.ride;
-      const meet=compatible && mappingAt(selectedServiceDate,goal.a)[table];
       line('h2',dispName(goal.s)+(ride?' 下车':' 原站等候'));
-      line('h3',direction(goal)+' '+goal.c+' 次'+(meet?' · 会合时 '+meet+' 车':''));
-      if (map[table] && meet && meet!==map[table]) line('p','该表已安排换车，届时请认准 '+meet+' 车。','warn');
-      if (compatible && day && !meet) line('p','会合时车号未登记，请按表号和车次核对。','warn');
+      line('h3',direction(goal)+' '+goal.c+'次');
+      if (map[table] && meet && meet!==map[table]) line('p',table+'号表由'+map[table]+'车换为'+meet+'车，请认准到站车号。','warn');
+      if (compatible && day && !meet) line('p','目标列车到站时的车号未登记，请按表号和车次核对。','warn');
       line('p',state.text+chaseTurnText(rows,start,plan.targetArrival)+'。');
-      if (ride) line('div',chaseTimeText(ride.depart)+'　'+dispName(station)+'乘坐'+direction(ride.board)+ride.journey.train+' 次');
+      if (ride) {
+        const rideTable=formatTable(ride.journey.table);
+        const rideVehicle=compatible && mappingAt(selectedServiceDate,ride.board.p)[rideTable];
+        line('div',chaseTimeText(ride.depart)+'　'+dispName(station)+'乘坐'+direction(ride.board)+ride.journey.train+'次'+(rideVehicle?'（'+rideVehicle+'车）':''));
+      }
       line('div',chaseTimeText(plan.ownArrival)+'　'+(ride?'到达':'留在')+dispName(goal.s)+'，前往'+direction(goal)+'站台');
       line('div',chaseTimeText(plan.targetArrival)+'　目标列车进站');
       line('p','提前 '+Math.floor(plan.lead/60)+' 分 '+plan.lead%60+' 秒，满足 '+safety+' 分钟安全余量','good');

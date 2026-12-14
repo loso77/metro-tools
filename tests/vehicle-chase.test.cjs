@@ -60,3 +60,50 @@ test('lookup fixes the table at departure, then checks the meeting vehicle indep
     assert.equal(ctx.mappingAt(ctx.selectedServiceDate,plan.goal.a)[key],vehicle);
   }
 });
+
+test('玉泉路 2111次 uses the boarding table at departure and avoids duplicate target numbers',()=>{
+  const ctx=fixture();
+  const day={base:{16:'031',44:'007'},adjustments:[{effectiveTime:'09:01',changes:{16:'045'}}]};
+  const fields={lcStation:'玉泉路',lcVehicle:'',lcTarget:'44',lcHour:'09',lcMinute:'00'};
+  const lines=[];
+  Object.assign(ctx,{
+    dayData:()=>day,selectedServiceDate:'2026-12-15',mode:'weekday',dayScheduleType:()=> 'weekday',
+    $:id=>({value:fields[id],dataset:{value:2},options:[1],style:{},replaceChildren(){lines.length=0},append(){}}),
+    document:{createElement:()=>({append(node){lines.push(node.textContent)}})},
+    chaseNote(){},setResultPageTitle(){},recordQueryHistory(){},showResultPage(){},isPortraitLayout:()=>true
+  });
+  vm.runInContext(source.split('\n').find(line=>line.startsWith('const BUILTIN_DATA =')),ctx);
+  vm.runInContext('const DATA=BUILTIN_DATA;',ctx);
+  vm.runInContext(source.slice(source.indexOf('const DEPOTS ='),source.indexOf('function appendStation(')),ctx);
+  for (const [file,name] of [[source,'toSec'],[lab,'chaseStart'],[lab,'runChase']]) {
+    const i=file.indexOf('function '+name+'(');
+    const end=file===source?'\n}':'\n  }';
+    vm.runInContext(file.slice(i,file.indexOf(end,i)+end.length),ctx);
+  }
+  vm.runInContext(lab.slice(lab.indexOf('function chaseServiceSec('),lab.indexOf('  let chasing =')),ctx);
+  ctx.runChase();
+  assert(lines.includes('09:01:06　玉泉路乘坐上行2111次（045车）'));
+  assert(lines.includes('44号表 · 007车'));
+  assert(lines.includes('天安门东 下车'));
+  assert.equal(lines.join('').match(/007车/g).length,1);
+  day.adjustments.push({effectiveTime:'09:10',changes:{44:'008'}});
+  ctx.runChase();
+  assert(lines.includes('44号表 · 008车'));
+  assert(lines.some(s=>s.includes('由007车换为008车')));
+  day.adjustments.push({effectiveTime:'09:25',changes:{44:null}});
+  ctx.runChase();
+  assert(lines.includes('44号表'));
+  assert(lines.some(s=>s.includes('车号未登记')));
+  assert(!lines.join('').includes('007车'));
+  day.adjustments=[]; delete day.base[16];
+  ctx.runChase();
+  assert(lines.includes('09:01:06　玉泉路乘坐上行2111次'));
+  fields.lcStation='天安门东';
+  fields.lcMinute='26';
+  ctx.runChase();
+  assert(lines.includes('天安门东 原站等候'));
+  assert(!lines.join('').includes('乘坐'));
+  ctx.mode='weekend';
+  ctx.runChase();
+  assert(!lines.join('').includes('007车'));
+});
