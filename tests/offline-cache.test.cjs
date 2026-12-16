@@ -36,3 +36,40 @@ test('toolbox entry, offline precache, and displayed train version agree',()=>{
   const version=train.match(/<b>V(\d+\.\d+\.\d+)<\/b>/)[1];
   assert(entry.includes('train-query/?v='+version));assert(sw.includes('train-query/?v='+version));assert(sw.includes('metro-tools-v'+version));
 });
+
+test('one failed download does not block offline startup, reconnect fetches only missing files', async()=>{
+  const {context,handlers}=worker('sw.js');
+  context.self.registration.scope='https://example.org/metro-tools/';
+  const entries=new Map(), downloads=[];
+  const cache={
+    keys:async()=>Array.from(entries.keys(),url=>({url})),
+    match:async url=>entries.get(url),
+    put:async(url,response)=>entries.set(url,response)
+  };
+  let failed=true;
+  Object.assign(context,{AbortController,clearTimeout,setTimeout,fetch:async url=>{
+    if(typeof url!=='string') throw Error('offline');
+    downloads.push(url);
+    if(failed && url.endsWith('template.xlsx')) return new Response('',{status:503});
+    return new Response(url,{headers:{'Content-Type':'text/html'}});
+  }});
+  Object.assign(context.caches,{open:async()=>cache,keys:async()=>[]});
+  Object.assign(context.self,{clients:{claim:async()=>{}},skipWaiting:async()=>{}});
+  let complete;
+  const event={waitUntil(p){complete=p}};
+  handlers.install(event);await complete;
+  handlers.activate(event);await complete;
+  assert.equal((await context.repair()).ready,3);
+  for(const [path,file] of [['?v=old','index.html'],['vehicle-query-lab-v016/?v=0.2.1','vehicle-query-lab-v016/index.html']]){
+    let result;
+    handlers.fetch({request:{url:context.self.registration.scope+path,mode:'navigate',method:'GET'},respondWith(p){result=p}});
+    assert.equal(await (await result).text(),context.self.registration.scope+file);
+  }
+  failed=false;
+  downloads.length=0;
+  assert.equal((await context.repair()).ready,4);
+  assert.deepEqual(downloads,['https://example.org/metro-tools/trainsheet-ai/template.xlsx']);
+  entries.clear();
+  assert.equal((await context.repair()).home,true);
+  assert(entries.has('https://example.org/metro-tools/trainsheet-ai/app.js?v=2.7.13'));
+});

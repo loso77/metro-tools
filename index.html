@@ -167,7 +167,7 @@
           <div class="logo">🚇</div>
           <div>
             <h1>地铁工具箱</h1>
-            <div class="status" id="statusText">正在准备离线功能…</div>
+            <div class="status" id="statusText" role="status">正在准备离线功能…</div>
           </div>
         </div>
         <button class="open-btn" id="openTool" title="单独打开当前工具" aria-label="单独打开当前工具">↗</button>
@@ -195,7 +195,7 @@
       "group-query": "./group-query/?v=2.7.9"
     };
     let activeTool = "train-query";
-    let offlineReady = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);
+    let checkId = 0;
 
     function selectTool(tool, updateHash = true) {
       if (!TOOLS[tool]) tool = "train-query";
@@ -208,37 +208,56 @@
       if (updateHash) history.replaceState(null, "", `#${tool}`);
     }
 
-    function updateStatus() {
-      const text = document.getElementById("statusText");
-      if (!navigator.onLine) {
-        text.textContent = offlineReady ? "当前已离线，工具仍可使用" : "当前离线，请先联网打开一次";
-      } else {
-        text.textContent = offlineReady ? "四个工具的离线包已就绪" : "正在准备离线功能…";
+    async function updateStatus() {
+      const id = ++checkId;
+      const status = document.getElementById("statusText");
+      const worker = navigator.serviceWorker?.controller;
+      if (!worker) {
+        status.textContent = navigator.onLine ? "正在准备离线功能…" : "请联网完成首次下载";
+        return;
       }
+      const channel = new MessageChannel();
+      const finish = message => {
+        clearTimeout(timer);
+        channel.port1.close();
+        if (id === checkId) status.textContent = message;
+      };
+      const timer = setTimeout(()=>finish("离线包未确认，点此重试"),25000);
+      channel.port1.onmessage = ({data}) => {
+        if (!data.home) return finish("首页未保存，点此重试");
+        if (data.ready < 4) return finish("已保存 "+data.ready+"/4 个工具，点此重试");
+        finish(navigator.onLine ? "四个工具页面已离线保存" : "已离线 · 在线识别需联网");
+      };
+      worker.postMessage("check-offline",[channel.port2]);
     }
 
     async function registerOffline() {
-      updateStatus();
-      if (!("serviceWorker" in navigator)) {
-        document.getElementById("statusText").textContent = "当前浏览器不支持完整离线模式";
+      const status = document.getElementById("statusText");
+      if (!navigator.serviceWorker) {
+        status.textContent = "当前浏览器不支持离线模式";
         return;
       }
+      if (navigator.serviceWorker.controller) updateStatus();
       try {
-        await navigator.serviceWorker.register("./sw.js", {updateViaCache: "none"});
-        await navigator.serviceWorker.ready;
-        offlineReady = true;
-        updateStatus();
+        const registration = await navigator.serviceWorker.register("./sw.js", {updateViaCache:"none"});
+        const installing = registration.installing;
+        if (installing) installing.addEventListener("statechange",()=>{
+          if (installing.state==="redundant" && !navigator.serviceWorker.controller)
+            status.textContent="离线安装失败，点此重试";
+        });
+        if (navigator.serviceWorker.controller) updateStatus();
       } catch {
-        document.getElementById("statusText").textContent = "离线包准备失败，请刷新重试";
+        if (!navigator.serviceWorker.controller) status.textContent="请联网后点此重试";
       }
     }
-
+    navigator.serviceWorker?.addEventListener("controllerchange",updateStatus);
+    document.getElementById("statusText").addEventListener("click",registerOffline);
     document.querySelector(".tabs").addEventListener("click", event => {
       const button = event.target.closest("[data-tool]");
       if (button) selectTool(button.dataset.tool);
     });
     document.getElementById("openTool").addEventListener("click", () => window.open(TOOLS[activeTool], "_blank", "noopener"));
-    window.addEventListener("online", updateStatus);
+    window.addEventListener("online", registerOffline);
     window.addEventListener("offline", updateStatus);
     window.addEventListener("hashchange", () => selectTool(location.hash.slice(1), false));
 

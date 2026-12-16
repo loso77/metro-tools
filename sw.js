@@ -1,95 +1,92 @@
-const CACHE_NAME = "metro-tools-v2.8.39-isolated-train-cache-vehicle-lab-v0.2.1";
-const APP_ASSETS = [
-  "./",
-  "./index.html",
-  "./manifest.webmanifest",
-  "./icon.svg",
-  "./train-query/",
-  "./train-query/?v=2.8.39",
-  "./train-query/index.html",
-  "./train-query/manifest.json",
-  "./train-query/sw.js",
-  "./vehicle-query-lab-v016/",
-  "./vehicle-query-lab-v016/?v=0.2.1",
-  "./vehicle-query-lab-v016/index.html",
-  "./vehicle-query-lab-v016/vehicle-lab-v018.css?v=0.2.1",
-  "./vehicle-query-lab-v016/vehicle-lab-v018.js?v=0.2.1",
-  "./vehicle-query-lab-v016/manifest.json",
-  "./vehicle-query-lab-v016/sw.js",
-  "./trainsheet-ai/",
-  "./trainsheet-ai/?v=2.7.12",
-  "./trainsheet-ai/index.html",
-  "./trainsheet-ai/style.css",
-  "./trainsheet-ai/app.js",
-  "./trainsheet-ai/manifest.json",
-  "./trainsheet-ai/sw.js",
-  "./trainsheet-ai/template.xlsx",
-  "./group-query/",
-  "./group-query/?v=2.7.9",
-  "./group-query/index.html",
-  "./group-query/manifest.webmanifest",
-  "./group-query/icon.svg",
-  "./group-query/sw.js"
-];
+const CACHE_NAME = "metro-tools-v2.8.39-vehicle-lab-v0.2.1-offline-2";
+const HOME = "./index.html";
+const TOOLS = {
+  "./train-query/?v=2.8.39": ["./train-query/index.html"],
+  "./vehicle-query-lab-v016/?v=0.2.1": [
+    "./vehicle-query-lab-v016/index.html",
+    "./vehicle-query-lab-v016/vehicle-lab-v018.css?v=0.2.1",
+    "./vehicle-query-lab-v016/vehicle-lab-v018.js?v=0.2.1"
+  ],
+  "./trainsheet-ai/?v=2.7.12": [
+    "./trainsheet-ai/index.html", "./trainsheet-ai/style.css",
+    "./trainsheet-ai/app.js?v=2.7.13", "./trainsheet-ai/template.xlsx"
+  ],
+  "./group-query/?v=2.7.9": ["./group-query/index.html"]
+};
+const ASSETS = [HOME, ...Object.values(TOOLS).flat(), "./manifest.webmanifest", "./icon.svg"];
+const absolute = path => new URL(path, self.registration.scope).href;
 
-self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_ASSETS))
-      .then(() => self.skipWaiting())
-  );
+async function download(cache, path) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch(absolute(path), {cache:'no-cache', signal:controller.signal});
+    if (!response.ok || response.redirected || response.status !== 200) throw Error(path);
+    if (path.endsWith('.html') && !response.headers.get('content-type')?.includes('text/html')) throw Error(path);
+    await cache.put(absolute(path), response);
+  } finally { clearTimeout(timer); }
+}
+
+// The launcher can be installed even when one of the tools is unavailable.
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => download(cache, HOME)).then(()=>self.skipWaiting()));
 });
 
-self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key.startsWith("metro-tools-") && key !== CACHE_NAME).map(key => caches.delete(key))))
-      .then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
-  const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin || url.pathname.endsWith("/sw.js")) return;
-
-  if (event.request.mode === "navigate") {
-    event.respondWith(
-      fetch(event.request, { cache: "no-cache" })
-        .then(response => {
-          if (response.ok && response.type === "basic") {
-            const copy = response.clone();
-            event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy)));
-          }
-          return response;
-        })
-        .catch(async () => {
-          const cache = await caches.open(CACHE_NAME);
-          const page = await cache.match(event.request, { ignoreSearch: true });
-          if (page) return page;
-          const fallback = new URL(url.pathname.endsWith("/") ? url.pathname + "index.html" : url.pathname, url.origin);
-          return await cache.match(fallback.href, { ignoreSearch: true }) || Response.error();
-        })
-    );
-    return;
+let pending;
+async function prepare() {
+  const cache = await caches.open(CACHE_NAME);
+  const keys = async () => new Set((await cache.keys()).map(request => request.url));
+  const saved = await keys();
+  const missing = ASSETS.filter(path => !saved.has(absolute(path)));
+  await Promise.allSettled(missing.map(path => download(cache, path)));
+  const present = await keys();
+  const complete = paths => paths.every(path => present.has(absolute(path)));
+  const ready = Object.values(TOOLS).filter(complete).length;
+  if (complete(ASSETS)) {
+    const names = await caches.keys();
+    await Promise.all(names.filter(k=>k.startsWith('metro-tools-') && k!==CACHE_NAME).map(k=>caches.delete(k)));
   }
+  return {home:complete([HOME]),ready};
+}
+function repair() {
+  if (!pending) pending = prepare().finally(()=>{pending=null;});
+  return pending;
+}
+self.addEventListener('activate', event => {
+  event.waitUntil(self.clients.claim().then(repair).catch(()=>{}));
+});
+self.addEventListener('message',event=>{
+  if (event.data !== 'check-offline' || !event.ports[0]) return;
+  event.waitUntil(repair().then(report=>event.ports[0].postMessage(report),
+    ()=>event.ports[0].postMessage({home:false,ready:0})));
+});
 
-  event.respondWith(
-    caches.open(CACHE_NAME).then(cache => cache.match(event.request)).then(cached => {
-      const networkUpdate = fetch(event.request)
-        .then(response => {
-          if (response.ok && response.type === "basic") {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      if (cached) {
-        event.waitUntil(networkUpdate);
-        return cached;
-      }
-      return networkUpdate;
-    })
-  );
+async function navigate(request,url) {
+  const key = new URL(url.href);
+  key.search = '';
+  if (key.pathname.endsWith('/')) key.pathname += 'index.html';
+  const known = ASSETS.find(path=>absolute(path)===key.href);
+  const cached = caches.open(CACHE_NAME).then(cache=>cache.match(key.href,{ignoreSearch:true})).catch(()=>null);
+  const network = fetch(request,{cache:'no-cache'}).catch(()=>null);
+  const response = await Promise.race([network,new Promise(resolve=>setTimeout(()=>resolve(null),1800))]);
+  if (response?.ok) return response;
+  const page = await cached;
+  if (page) return page;
+  const late = response || await network;
+  if (late) return late;
+  if (known && known!==HOME) return new Response('此工具尚未下载完成，请联网后重新打开工具箱。',{
+    headers:{'Content-Type':'text/plain;charset=utf-8'}
+  });
+  return Response.error();
+}
+self.addEventListener('fetch',event=>{
+  const request=event.request;
+  const url=new URL(request.url);
+  if (request.method!=='GET' || url.origin!==self.location.origin || url.pathname.endsWith('/sw.js')) return;
+  if (request.mode==='navigate') {
+    event.respondWith(navigate(request,url));
+  } else if (ASSETS.some(path=>absolute(path)===url.href)) {
+    event.respondWith(caches.open(CACHE_NAME).then(cache=>cache.match(request)).catch(()=>null)
+      .then(hit=>hit || fetch(request)));
+  }
 });
