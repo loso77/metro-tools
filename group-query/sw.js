@@ -1,7 +1,9 @@
-const CACHE_NAME = "train-group-query-v3-landscape-fix";
+const CACHE_NAME = "train-group-query-v4-daily";
 const APP_ASSETS = [
   "./",
   "./index.html",
+  "./daily-core.js?v=1",
+  "./daily.js?v=1",
   "./manifest.webmanifest",
   "./icon.svg"
 ];
@@ -27,40 +29,9 @@ self.addEventListener("fetch", event => {
   const requestUrl = new URL(event.request.url);
   if (requestUrl.origin !== self.location.origin) return;
 
-  if (event.request.mode === "navigate") {
-    event.respondWith(
-      caches.match("./index.html").then(cached => {
-        const networkUpdate = fetch(event.request)
-          .then(response => {
-            if (response.ok) {
-              const copy = response.clone();
-              caches.open(CACHE_NAME).then(cache => cache.put("./index.html", copy));
-            }
-            return response;
-          })
-          .catch(() => cached);
-        return cached || networkUpdate;
-      })
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(event.request).then(cached => {
-      const networkUpdate = fetch(event.request)
-        .then(response => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      if (cached) {
-        event.waitUntil(networkUpdate);
-        return cached;
-      }
-      return networkUpdate;
-    })
-  );
+  const key=event.request.mode==='navigate'?'./index.html':event.request;
+  event.respondWith(caches.open(CACHE_NAME).then(async cache=>{
+    const entry=await cache.match(key);
+    return entry || fetch(event.request);
+  }));
 });

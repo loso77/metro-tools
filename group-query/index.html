@@ -565,7 +565,43 @@
         font-size: 12px;
       }
     }
-  </style>
+  .tabs{grid-template-columns:repeat(3,1fr)}
+#dailyView [hidden]{display:none!important}
+#dailyView .panel{padding:clamp(10px,3vw,20px)}
+#dailyView h2{font-size:20px;margin:6px 0 14px}
+#dailyView small,#modeHint,.drop{color:#56716e;font-size:12px;line-height:1.6}
+#dailyView h2 small{float:right;background:#e4f4ef;border-radius:10px;padding:3px 8px}
+#dailyView h3{font-size:15px;margin:15px 0 6px}
+#dailyView .line{display:flex;gap:6px;margin:9px 0;flex-wrap:wrap}
+#dailyView button,#dailyView input:not([type=checkbox]),#dailyView select{border:1px solid #dae5e3;min-width:0;padding:8px 4px;background:white;color:#193932;border-radius:10px;font-size:16px;min-height:42px}
+#dailyView button{flex:1;font-size:14px;font-weight:650;cursor:pointer;background:#f0f5f4}
+#dailyView button:disabled{opacity:.55}
+#dailyView button.picked{background:#086d62;color:white}
+#dailyView .teams button{flex-basis:19%}
+#dailyView .drop{text-align:center;background:#f5fbf9;border:1px dashed #89bdb1;padding:12px;border-radius:13px}
+#dailyImage{width:100%;max-height:170px;object-fit:contain}
+#dailyView .modes{background:#f8fafc;padding:11px;border:1px solid #dae1ed;border-radius:14px;margin:15px 0}
+#dailyView .modes button{background:white;color:#364155;font-size:clamp(12px,3.4vw,16px)}
+#dailyView .modes button.picked{background:#eaf1ff;color:#2052cb;border-color:#2962e9;box-shadow:0 0 0 2px #dee8fb}
+#dailyView #scanDaily{flex:1.7}
+#dailyView summary,#originalDaily{cursor:pointer;color:#07564f;display:block;padding:12px 0;font-weight:bold}
+#dailyView table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;text-align:left}
+#dailyView td,#dailyView th{padding:12px 2px;border-bottom:1px solid #e4eded;font-size:14px}
+#dailyView th{color:#61777d;font-size:12px}
+#dailyView td:last-child,#dailyView th:last-child{text-align:right}
+#dailyView td b{font-size:18px}
+#dailyView .special{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#dailyView .special>div{border-radius:12px;padding:10px 6px;background:#fff4df;color:#814d0e;font-size:13px}
+#dailyView .special>div+div{background:#ecf3ff;color:#224d91}
+#dailyView p{margin:8px 0;line-height:1.6;overflow-wrap:anywhere}
+#dailyView .total{padding:14px;border-radius:12px;background:#086d62;color:white}
+#dailyMsg,#editMsg,#warnings,#dailyView .warn{color:#a04022;white-space:pre-line;font-size:14px;overflow-wrap:anywhere}
+#dailyMsg:not(:empty){position:sticky;bottom:0;background:#fff4de;padding:10px;border-radius:10px}
+#dailyRows fieldset{margin:10px 0;padding:8px;border:1px solid #c7dcd7;border-radius:12px;min-width:0}
+#dailyRows input,#dailyRows select{flex:1;width:25%}
+#dailyRows input[type=checkbox]{width:auto}
+#dailyView details[open]{padding-bottom:30px}
+</style>
 </head>
 <body>
   <main class="app">
@@ -575,7 +611,7 @@
         <div>
           <div class="title-line">
             <h1>车组查询</h1>
-            <span class="version-badge">V2.7.9</span>
+            <span class="version-badge">V2.8.0</span>
           </div>
           <div class="subtitle">快速查询车辆段与班组</div>
         </div>
@@ -585,6 +621,7 @@
 
     <nav class="tabs" aria-label="页面切换">
       <button class="tab active" data-view="queryView">查询</button>
+      <button class="tab" data-view="dailyView">日检</button>
       <button class="tab" data-view="manageView">车组管理</button>
     </nav>
 
@@ -608,6 +645,38 @@
       </div>
     </section>
 
+<section class="view" id="dailyView">
+<div id="dailyInput" class="panel">
+<h2>日检车辆识别 <small>四惠 · 夜班</small></h2>
+<label>夜班日期 <input id="night" type="date"></label>
+<h3>值班班组</h3><div class="line teams"></div>
+<h3>每日车辆表</h3>
+<div class="drop">
+<img id="dailyImage" hidden alt="车辆表预览">
+<div>请拍全左侧回库表、中间股道表及上下备注</div>
+<div class="line"><button id="shoot">拍照识别</button><button id="choose">相册选择</button></div>
+<input hidden id="cameraDaily" type="file" accept="image/*" capture="environment"><input hidden id="albumDaily" type="file" accept="image/*">
+</div>
+<div class="modes"><b>识别模式</b>
+<div class="line"><button id="smartDaily">智能识别（推荐）</button><button id="fastDaily">快速识别</button></div>
+<div id="modeHint"></div></div>
+<div class="line"><button class="picked" id="scanDaily">开始识别</button><button id="clearDaily">清空</button></div>
+<small>识别需联网，照片将发送至所选模型。沿用车表识别授权。</small>
+<div class="line"><button id="manualDaily">手动录入</button><button id="lastDaily" hidden></button></div>
+</div>
+<div id="dailyResult" hidden class="panel">
+<div class="line"><button id="returnDaily">← 返回日检</button><button id="copyDaily">复制清单</button></div>
+<div class="line teams"></div>
+<div id="report"></div>
+<details id="reviewDaily"><summary>识别明细与修正</summary>
+<a id="originalDaily" target="_blank" rel="noopener" hidden>放大查看原图 ↗</a>
+<label>夜班日期 <input id="editNight" type="date"></label>
+<div id="warnings"></div><div id="dailyRows"></div>
+<div class="line"><button id="addDaily">＋ 添加车辆</button><button class="picked" id="saveDaily">核对并保存</button></div>
+<div id="editMsg" role="alert"></div></details>
+</div>
+<div id="dailyMsg" role="status"></div>
+</section>
     <section class="view" id="manageView">
       <div class="panel manager">
         <div class="manager-head">
@@ -674,7 +743,7 @@
       </div>
     </section>
 
-    <footer>V2.7.9 · 车组查询 · 数据保存在当前设备</footer>
+    <footer>V2.8.0 · 车组查询 · 数据保存在当前设备</footer>
   </main>
   <div class="toast" id="toast" role="status"></div>
 
@@ -983,5 +1052,7 @@
     renderRecent();
     enableOfflineMode();
   </script>
+<script src="./daily-core.js?v=1"></script>
+<script src="./daily.js?v=1"></script>
 </body>
 </html>

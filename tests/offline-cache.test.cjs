@@ -73,3 +73,11 @@ test('one failed download does not block offline startup, reconnect fetches only
   assert.equal((await context.repair()).home,true);
   assert(entries.has('https://example.org/metro-tools/trainsheet-ai/app.js?v=2.7.13'));
 });
+test('新版日检脚本未下载完成时离线回退至旧车组查询，不读取无关缓存',async()=>{
+ const {context:c}=worker('sw.js');
+ c.self.registration.scope='https://example.org/metro-tools/';
+ c.caches.keys=async()=>['metro-tools-old','other'];
+ c.caches.open=async name=>({match:async url=>name==='metro-tools-old'?new Response('old'):String(url).includes('daily.js')?undefined:new Response('new')});
+ const url=new URL(c.self.registration.scope+'group-query/?v=2.8.0');
+ assert.equal(await (await c.navigate({url:url.href},url)).text(),'old');
+});

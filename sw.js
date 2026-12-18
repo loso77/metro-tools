@@ -1,4 +1,4 @@
-const CACHE_NAME = "metro-tools-v2.8.39-vehicle-lab-v0.2.1-offline-2";
+const CACHE_NAME = "metro-tools-v2.8.39-vehicle-lab-v0.2.1-offline-3-daily";
 const HOME = "./index.html";
 const TOOLS = {
   "./train-query/?v=2.8.39": ["./train-query/index.html"],
@@ -11,7 +11,7 @@ const TOOLS = {
     "./trainsheet-ai/index.html", "./trainsheet-ai/style.css",
     "./trainsheet-ai/app.js?v=2.7.13", "./trainsheet-ai/template.xlsx"
   ],
-  "./group-query/?v=2.7.9": ["./group-query/index.html"]
+  "./group-query/?v=2.8.0": ["./group-query/index.html","./group-query/daily-core.js?v=1","./group-query/daily.js?v=1"]
 };
 const ASSETS = [HOME, ...Object.values(TOOLS).flat(), "./manifest.webmanifest", "./icon.svg"];
 const absolute = path => new URL(path, self.registration.scope).href;
@@ -61,6 +61,15 @@ self.addEventListener('message',event=>{
     ()=>event.ports[0].postMessage({home:false,ready:0})));
 });
 
+async function previousCopy(url, options) {
+  const names=(await caches.keys()).reverse();
+  for(const name of names){
+    if(!name.startsWith('metro-tools-')||name===CACHE_NAME)continue;
+    const hit=await (await caches.open(name)).match(url,options);
+    if(hit)return hit;
+  }
+}
+
 async function navigate(request,url) {
   const key = new URL(url.href);
   key.search = '';
@@ -71,7 +80,20 @@ async function navigate(request,url) {
   const response = await Promise.race([network,new Promise(resolve=>setTimeout(()=>resolve(null),1800))]);
   if (response?.ok) return response;
   const page = await cached;
+  if (known && known.endsWith('/group-query/index.html')) {
+    const cache=await caches.open(CACHE_NAME);
+    const files=Object.values(TOOLS).find(files=>files.includes(known));
+    const ready=await Promise.all(files.map(path=>cache.match(absolute(path))));
+    if(!ready.every(Boolean)){
+      const old=await previousCopy(key.href,{ignoreSearch:true});
+      if(old)return old;
+    }
+  }
   if (page) return page;
+  if (known) {
+    const old=await previousCopy(key.href,{ignoreSearch:true});
+    if(old)return old;
+  }
   const late = response || await network;
   if (late) return late;
   if (known && known!==HOME) return new Response('此工具尚未下载完成，请联网后重新打开工具箱。',{
@@ -87,6 +109,6 @@ self.addEventListener('fetch',event=>{
     event.respondWith(navigate(request,url));
   } else if (ASSETS.some(path=>absolute(path)===url.href)) {
     event.respondWith(caches.open(CACHE_NAME).then(cache=>cache.match(request)).catch(()=>null)
-      .then(hit=>hit || fetch(request)));
+      .then(async hit=>hit || await previousCopy(url.href) || fetch(request)));
   }
 });
