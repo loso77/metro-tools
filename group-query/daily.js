@@ -46,7 +46,7 @@ function mode(value){
   smart=value;
   $('smartDaily').classList.toggle('picked',smart);
   $('fastDaily').classList.toggle('picked',!smart);
-  $('modeHint').textContent=smart?'智能识别：豆包 AI 识别左侧回库表和中间股道表，千问 AI 对照原图复核字迹及修改痕迹。':'快速识别：仅用豆包 AI 识别，需自行核对修改痕迹。';
+  $('modeHint').textContent=smart?'智能识别：豆包 AI 识别左侧回库表和中间股道表，千问 AI 对照原图复核。仅一个模型成功时会提示人工核对。':'快速识别：仅用豆包 AI 识别，需自行核对修改痕迹。';
 }
 click('smartDaily',()=>mode(true));click('fastDaily',()=>mode(false));
 function choose(f){
@@ -90,7 +90,7 @@ click('scanDaily',async()=>{
       headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({image,mode:smart?'smart':'fast'})});
     const result=await res.json().catch(()=>null);
     if(!res.ok||!result?.sheet)throw Error(result?.error||'日检接口不可用，请检查后端版本及设备授权');
-    const parsed=DailyCore.merge(result.sheet,result.review,smart);
+    const parsed=DailyCore.merge(result.sheet,result.review,smart,result.provider);
     const night=$('night').value;
     for(const d of [result.sheet.date,result.review?.date])if(d&&d!==night)parsed.warnings.push('照片日期 '+d+' 与所选夜班不一致');
     if(!result.sheet.date)parsed.warnings.push('未确认照片日期，请核对夜班日期');

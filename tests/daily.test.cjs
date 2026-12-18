@@ -62,3 +62,7 @@ test('四惠夜班表保留各段同班车辆，078 东区16道已在库',()=>{
  const db={...roster,'012':'古城 丁班','028':'四惠 甲班'};
  assert.deepEqual(ids(group(rows,db,'丁班').main).sort(),['004','012','015','018','030','078','090','091']);
 });
+test('千问单独成功时只显示真实的备用识别提示',()=>{
+ const s=sample();s.warnings=['仅使用千问，请核对'];
+ assert.deepEqual(merge(s,null,true,'qwen').warnings,s.warnings);
+});

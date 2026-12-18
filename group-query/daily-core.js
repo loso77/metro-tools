@@ -82,10 +82,10 @@ const DailyCore=(()=>{
     }
     return issues;
   }
-  function merge(s,q,smart){
+  function merge(s,q,smart,provider='doubao'){
     const a=parse(s);
     if(!smart)return a;
-    if(!q){a.warnings.push('千问未完成复核，请人工核对');return a}
+    if(!q){if(provider!=='qwen')a.warnings.push('千问未完成复核，请人工核对');return a}
     const b=parse(q);
     a.warnings.push(...b.warnings.map(x=>'千问 '+x));
     for(const side of [a,b]){

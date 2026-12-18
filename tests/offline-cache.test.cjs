@@ -78,7 +78,7 @@ test('新版日检脚本未下载完成时离线回退至旧车组查询，不�
  c.self.registration.scope='https://example.org/metro-tools/';
  c.caches.keys=async()=>['metro-tools-old','other'];
  c.caches.open=async name=>({match:async url=>name==='metro-tools-old'?new Response('old'):String(url).includes('daily.js')?undefined:new Response('new')});
- const url=new URL(c.self.registration.scope+'group-query/?v=2.8.1');
+ const url=new URL(c.self.registration.scope+'group-query/?v=2.8.2');
  assert.equal(await (await c.navigate({url:url.href},url)).text(),'old');
 });
 test('车组查询单独更新时使用版本化入口，断网从同版缓存读取',async()=>{
@@ -93,7 +93,7 @@ test('车组查询单独更新时使用版本化入口，断网从同版缓存�
  c.self.skipWaiting=async()=>{};
  let result;
  handlers.install({waitUntil(p){result=p}});await result;
- assert(entries.has(c.self.registration.scope+'index.html?v=2.8.1'));
+ assert(entries.has(c.self.registration.scope+'index.html?v=2.8.2'));
  handlers.fetch({request:{method:'GET',url:c.self.registration.scope,mode:'navigate'},respondWith(p){result=p}});
  assert.equal(await result,'cached');
 });
