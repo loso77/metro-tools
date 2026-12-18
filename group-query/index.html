@@ -611,7 +611,7 @@
         <div>
           <div class="title-line">
             <h1>车组查询</h1>
-            <span class="version-badge">V2.8.2</span>
+            <span class="version-badge">V2.8.3</span>
           </div>
           <div class="subtitle">快速查询车辆段与班组</div>
         </div>
@@ -668,12 +668,15 @@
 <div class="line"><button id="returnDaily">← 返回日检</button><button id="copyDaily">复制清单</button></div>
 <div class="line teams"></div>
 <div id="report"></div>
-<details id="reviewDaily"><summary>识别明细与修正</summary>
-<a id="originalDaily" target="_blank" rel="noopener" hidden>放大查看原图 ↗</a>
+<small id="recognitionSource"></small>
+<div id="warnings"></div>
+<div id="editMsg" role="alert"></div>
+<div class="line"><a id="originalDaily" target="_blank" rel="noopener" hidden>放大查看原图 ↗</a><button class="picked" id="saveDaily">核对并保存</button></div>
+<details id="reviewDaily"><summary>手动修改清单</summary>
 <label>夜班日期 <input id="editNight" type="date"></label>
-<div id="warnings"></div><div id="dailyRows"></div>
-<div class="line"><button id="addDaily">＋ 添加车辆</button><button class="picked" id="saveDaily">核对并保存</button></div>
-<div id="editMsg" role="alert"></div></details>
+<div id="dailyRows"></div>
+<div class="line"><button id="addDaily">＋ 添加车辆</button></div>
+</details>
 </div>
 <div id="dailyMsg" role="status"></div>
 </section>
@@ -743,7 +746,7 @@
       </div>
     </section>
 
-    <footer>V2.8.2 · 车组查询 · 数据保存在当前设备</footer>
+    <footer>V2.8.3 · 车组查询 · 数据保存在当前设备</footer>
   </main>
   <div class="toast" id="toast" role="status"></div>
 
@@ -1052,7 +1055,7 @@
     renderRecent();
     enableOfflineMode();
   </script>
-<script src="./daily-core.js?v=3"></script>
-<script src="./daily.js?v=3"></script>
+<script src="./daily-core.js?v=4"></script>
+<script src="./daily.js?v=4"></script>
 </body>
 </html>

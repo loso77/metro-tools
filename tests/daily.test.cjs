@@ -66,3 +66,13 @@ test('千问单独成功时只显示真实的备用识别提示',()=>{
  const s=sample();s.warnings=['仅使用千问，请核对'];
  assert.deepEqual(merge(s,null,true,'qwen').warnings,s.warnings);
 });
+test('股道内的平全标记与备注不会产生虚假的车号警告',()=>{
+ const s=sample();
+ s.east[12]='018/全';s.west[16]='010平';s.marks=['004预','070夜','018全'];
+ const a=merge(s,null,false);
+ assert.deepEqual(a.warnings,[]);
+ assert.equal(a.rows.find(r=>r.no==='018').marks,'全');
+ assert.equal(a.rows.find(r=>r.no==='010').marks,'平');
+ s.east[12]='???/全';
+ assert.ok(merge(s,null,false).warnings.some(w=>w.includes('车号不清')));
+});

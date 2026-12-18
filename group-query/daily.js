@@ -94,7 +94,8 @@ click('scanDaily',async()=>{
     const night=$('night').value;
     for(const d of [result.sheet.date,result.review?.date])if(d&&d!==night)parsed.warnings.push('照片日期 '+d+' 与所选夜班不一致');
     if(!result.sheet.date)parsed.warnings.push('未确认照片日期，请核对夜班日期');
-    if(!smart)parsed.warnings.push('快速识别未经过千问复核，请核对原图');
+    parsed.warnings=parsed.warnings.filter(w=>!['豆包未返回可用结果，仅使用千问识别，未经双模型复核，请对照原图确认。','千问未完成复核，请人工核对'].includes(w));
+    parsed.source=result.review?'':(result.provider==='qwen'?'千问':'豆包')+'单模型识别 · 未交叉复核';
     if(!parsed.rows.length)throw Error('没有有效车辆，请检查原图');
     openReport({...parsed,date:night},true,photo);
   }catch(e){msg(e.name==='AbortError'?'识别超时，请检查网络后重试':e instanceof TypeError?'无法连接日检服务，请检查网络和接口配置':e.message)}
@@ -110,9 +111,10 @@ function openReport(value,isNew,url){
   $('editNight').value=record.date;
   $('dailyRows').replaceChildren();
   record.rows.forEach(addRow);
-  $('warnings').textContent=[...record.warnings,...DailyCore.check(record.rows)].join('\n');
-  $('editMsg').textContent='';
-  $('reviewDaily').open=isNew&&(!record.rows.length||record.warnings.length>0||DailyCore.check(record.rows).length>0);
+  $('recognitionSource').textContent=record.source||'';
+  $('warnings').textContent=[...new Set(record.warnings)].join('\n');
+  $('editMsg').textContent=DailyCore.check(record.rows).join('\n');
+  $('reviewDaily').open=isNew&&!record.rows.length;
   refresh();
   $('dailyResult').scrollIntoView({block:'start'});
 }
@@ -123,13 +125,13 @@ function render(db){
   const special=(title,list)=>'<div><b>'+title+' · '+list.length+'</b>'+ (list.map(r=>'<p><b>'+esc(r.no)+'</b> '+pos(r)+'<br>'+esc(when(r))+'</p>').join('')||'<p>无</p>')+'</div>';
   $('report').innerHTML='<div class="total">'+esc(record.date)+' · 四惠夜班 · 不限车辆段<h2>'+esc(team)+'日检清单 · '+g.main.length+' 辆</h2>'+
     ['库','回','加','疑'].map(k=>{const n=g.main.filter(r=>r.state===k).length;return n?states[k]+' '+n:''}).filter(Boolean).join('　')+'</div>'+
-    (draft?'<p class="warn">预览未保存 · '+(issues.length?issues.length+' 条提示，请展开明细核对':'核对后请保存')+'</p>':'')+
+    (draft?'<p class="warn">预览未保存 · '+(issues.length?issues.length+' 条提示，见清单下方':'核对后请保存')+'</p>':'')+
     '<table><tr><th>车号<th>最终股道<th>回库时间</tr>'+g.main.map(r=>'<tr><td><b>'+esc(r.no)+'</b> '+esc(r.marks)+'<td>'+pos(r)+'<small>'+esc(r.note||'')+'</small><td>'+esc(when(r))+'</tr>').join('')+'</table>'+
     (g.main.length?'':'<p>未匹配到本班车辆</p>')+'<h3>专项检修 <small>不限班组</small></h3><div class="special">'+special('平 · 空调螺丝',g.flat)+special('全 · 全整车辆',g.full)+'</div>'+
     (g.unknown.length?'<p class="warn">未分配班组 '+esc(g.unknown.map(r=>r.no).join('、'))+'</p>':'');
   $('copyDaily').disabled=draft||!!issues.length;
   if(draft&&excluded.length)$('report').insertAdjacentHTML('beforeend','<p class="warn">请核对排除车辆 '+esc(excluded.join('、'))+'</p>');
-  $('reviewDaily').querySelector('summary').textContent=draft?'▸ 核对明细并保存到本机':'▸ 查看或修正明细';
+  $('saveDaily').hidden=!draft;
 }
 function addRow(r={}){
   const el=document.createElement('fieldset');

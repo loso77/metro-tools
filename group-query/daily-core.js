@@ -16,7 +16,11 @@ const DailyCore=(()=>{
       col.forEach((cell,i)=>{
         const key=(i+1)+side;
         if(['-','检测车',''].includes(cell.trim()))return;
-        for(const v of cell.split('/')){
+        const annotated=cell.trim().match(/^(\d{3})\s*\/?\s*([平全预夜])$/);
+        if(annotated && validNo(annotated[1]) && '平全'.includes(annotated[2])){
+          car(annotated[1]).marks=annotated[2];
+        }
+        for(const v of annotated?[annotated[1]]:cell.split('/')){
           const no=v.trim();
           if(!validNo(no)){warnings.push(key+' 车号不清 '+no);continue}
           const r=car(no);
@@ -55,6 +59,7 @@ const DailyCore=(()=>{
     for(const [v,k] of adjustments){const r=car(v);r.track=k;r.note='已调整'}
     for(const m of s.marks){
       const v=m.slice(0,3),tag=m.slice(3).trim();
+      if(validNo(v)&&['预','夜'].includes(tag))continue;
       if(!validNo(v)||!['平','全'].includes(tag)){warnings.push('专项标记不清 '+m);continue}
       const r=car(v);if(!r.marks.includes(tag))r.marks+=tag;
     }
