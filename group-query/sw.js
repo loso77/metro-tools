@@ -1,7 +1,6 @@
-const CACHE_NAME = "train-group-query-v5-daily";
+const CACHE_NAME = "train-group-query-v6-daily-281";
 const APP_ASSETS = [
-  "./",
-  "./index.html",
+  "./index.html?v=2.8.1",
   "./daily-core.js?v=2",
   "./daily.js?v=2",
   "./manifest.webmanifest",
@@ -11,7 +10,7 @@ const APP_ASSETS = [
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_ASSETS))
+      .then(cache => cache.addAll(APP_ASSETS.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'}))))
       .then(() => self.skipWaiting())
   );
 });
@@ -29,7 +28,7 @@ self.addEventListener("fetch", event => {
   const requestUrl = new URL(event.request.url);
   if (requestUrl.origin !== self.location.origin) return;
 
-  const key=event.request.mode==='navigate'?'./index.html':event.request;
+  const key=event.request.mode==='navigate'?APP_ASSETS[0]:event.request;
   event.respondWith(caches.open(CACHE_NAME).then(async cache=>{
     const entry=await cache.match(key);
     return entry || fetch(event.request);
