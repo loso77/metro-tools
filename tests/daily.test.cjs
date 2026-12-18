@@ -8,7 +8,7 @@ function sample(){
 const html=fs.readFileSync(__dirname+'/../group-query/index.html','utf8');
 const roster=JSON.parse(html.split('const INITIAL_DATA = ')[1].split(';')[0]);
 const ids=rows=>rows.map(x=>x.no);
-test('四惠乙班、跨午夜、专项去重与名单实时更新',()=>{
+test('跨段乙班、跨午夜、专项去重与名单实时更新',()=>{
  const s=sample(),{rows,warnings}=merge(s,s,true);
  assert.deepEqual(warnings,[]);assert.deepEqual(check(rows),[]);
  const db={...roster},g=group(rows,db,'乙班');
@@ -16,7 +16,7 @@ test('四惠乙班、跨午夜、专项去重与名单实时更新',()=>{
  assert.deepEqual(ids(g.flat),['110','010']);assert.equal(g.full.length,2);
  assert(ids(group(rows,db,'丁班').main).includes('018'));
  delete db['006'];db['014']='古城 乙班';db['018']='四惠 乙班';
- assert.deepEqual(ids(group(rows,db,'乙班').main),['018','102','101']);
+ assert.deepEqual(ids(group(rows,db,'乙班').main),['014','018','102','101']);
 });
 test('加开082不回库排除所有清单，040与034待定',()=>{
  let s=sample();s.west[1]='034';s.west[13]='082/099';s.west[18]='040';
@@ -47,4 +47,18 @@ test('日检脚本与页面引用一致，原有内联脚本可解析',()=>{
  for(const [,id] of js.matchAll(/(?:\$|click)\('([^']+)'/g))assert(html.includes('id="'+id+'"'),id);
  for(const [,code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(code);
  new Function(js)
+});
+test('四惠夜班表保留各段同班车辆，078 东区16道已在库',()=>{
+ const s=sample();
+ s.east='005 102 026 022 - 018 002 015 013 084 028 111 101 090 110 078 104 010 112 -'.split(' ');
+ s.west='091 067 070 059 004 058 060 069 024 085 076 039 083 095 082 006 030 012 021 检测车'.split(' ');
+ s.returns=['090 14A 20:25:37','030 17C 21:25:07','004 5C 21:38:07'];
+ s.count=3;s.marks=['030平','012平','026全','022全'];s.moves=[];
+ const {rows}=merge(s);
+ const g=group(rows,roster,'丁班');
+ assert.deepEqual(ids(g.main).sort(),['004','015','018','028','030','078','090','091']);
+ assert.equal(g.main.find(r=>r.no==='078').track,'16A');
+ assert.equal(g.main.find(r=>r.no==='078').state,'库');
+ const db={...roster,'012':'古城 丁班','028':'四惠 甲班'};
+ assert.deepEqual(ids(group(rows,db,'丁班').main).sort(),['004','012','015','018','030','078','090','091']);
 });

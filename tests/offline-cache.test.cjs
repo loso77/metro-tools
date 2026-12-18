@@ -78,6 +78,6 @@ test('新版日检脚本未下载完成时离线回退至旧车组查询，不�
  c.self.registration.scope='https://example.org/metro-tools/';
  c.caches.keys=async()=>['metro-tools-old','other'];
  c.caches.open=async name=>({match:async url=>name==='metro-tools-old'?new Response('old'):String(url).includes('daily.js')?undefined:new Response('new')});
- const url=new URL(c.self.registration.scope+'group-query/?v=2.8.0');
+ const url=new URL(c.self.registration.scope+'group-query/?v=2.8.1');
  assert.equal(await (await c.navigate({url:url.href},url)).text(),'old');
 });

@@ -1,4 +1,4 @@
-const CACHE_NAME = "metro-tools-v2.8.39-vehicle-lab-v0.2.1-offline-3-daily";
+const CACHE_NAME = "metro-tools-v2.8.39-vehicle-lab-v0.2.1-offline-4-daily";
 const HOME = "./index.html";
 const TOOLS = {
   "./train-query/?v=2.8.39": ["./train-query/index.html"],
@@ -11,7 +11,7 @@ const TOOLS = {
     "./trainsheet-ai/index.html", "./trainsheet-ai/style.css",
     "./trainsheet-ai/app.js?v=2.7.13", "./trainsheet-ai/template.xlsx"
   ],
-  "./group-query/?v=2.8.0": ["./group-query/index.html","./group-query/daily-core.js?v=1","./group-query/daily.js?v=1"]
+  "./group-query/?v=2.8.1": ["./group-query/index.html","./group-query/daily-core.js?v=2","./group-query/daily.js?v=2"]
 };
 const ASSETS = [HOME, ...Object.values(TOOLS).flat(), "./manifest.webmanifest", "./icon.svg"];
 const absolute = path => new URL(path, self.registration.scope).href;

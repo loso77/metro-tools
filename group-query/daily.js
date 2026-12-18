@@ -25,7 +25,7 @@ function refresh(){
   const db=roster(), teams=new Set(['甲班','乙班','丙班','丁班']);
   for(const v of Object.values(db)){
     const a=parseAssignment(v);
-    if(a.depot==='四惠'&&a.team)teams.add(a.team);
+    if(a.team)teams.add(a.team);
   }
   if(!teams.has(team))team='乙班';
   document.querySelectorAll('#dailyView .teams').forEach(el=>{
@@ -121,7 +121,7 @@ function render(db){
   const issues=[...record.warnings,...DailyCore.check(record.rows)];
   const excluded=record.rows.filter(r=>r.state==='出').map(r=>r.no);
   const special=(title,list)=>'<div><b>'+title+' · '+list.length+'</b>'+ (list.map(r=>'<p><b>'+esc(r.no)+'</b> '+pos(r)+'<br>'+esc(when(r))+'</p>').join('')||'<p>无</p>')+'</div>';
-  $('report').innerHTML='<div class="total">'+esc(record.date)+' · 四惠夜班<h2>'+esc(team)+'日检清单 · '+g.main.length+' 辆</h2>'+
+  $('report').innerHTML='<div class="total">'+esc(record.date)+' · 四惠夜班 · 不限车辆段<h2>'+esc(team)+'日检清单 · '+g.main.length+' 辆</h2>'+
     ['库','回','加','疑'].map(k=>{const n=g.main.filter(r=>r.state===k).length;return n?states[k]+' '+n:''}).filter(Boolean).join('　')+'</div>'+
     (draft?'<p class="warn">预览未保存 · '+(issues.length?issues.length+' 条提示，请展开明细核对':'核对后请保存')+'</p>':'')+
     '<table><tr><th>车号<th>最终股道<th>回库时间</tr>'+g.main.map(r=>'<tr><td><b>'+esc(r.no)+'</b> '+esc(r.marks)+'<td>'+pos(r)+'<small>'+esc(r.note||'')+'</small><td>'+esc(when(r))+'</tr>').join('')+'</table>'+

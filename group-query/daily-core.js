@@ -100,7 +100,7 @@ const DailyCore=(()=>{
   }
   function group(rows,roster,team){
     const list=rows.filter(r=>r.state!=='出').sort((a,b)=>order(a).localeCompare(order(b)));
-    return {main:list.filter(r=>roster[r.no]?.replace(/（新车）$/,'').trim()==='四惠 '+team),
+    return {main:list.filter(r=>roster[r.no]?.trim().replace(/（新车）$/,'').replace(/^\S+\s+/,'').trim()===team),
       flat:list.filter(r=>r.marks.includes('平')),full:list.filter(r=>r.marks.includes('全')),unknown:list.filter(r=>!roster[r.no])};
   }
   return {merge,check,group};
