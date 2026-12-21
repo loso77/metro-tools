@@ -76,3 +76,35 @@ test('股道内的平全标记与备注不会产生虚假的车号警告',()=>{
  s.east[12]='???/全';
  assert.ok(merge(s,null,false).warnings.some(w=>w.includes('车号不清')));
 });
+test('清单只展示三类车辆，切换班组不影响专项，修改区独立',()=>{
+ const source=fs.readFileSync(__dirname+'/../group-query/daily.js','utf8');
+ const ui={},$=id=>ui[id]??={};
+ const record={rows:[
+  {no:'018',track:'6A',state:'库',marks:'',note:'已调整'},
+  {no:'026',track:'3A',state:'回',time:'21:11:07',marks:'全'},
+  {no:'012',track:'18C',state:'回',time:'20:15:07',marks:'平'},
+  {no:'028',track:'11A',state:'库',marks:''}
+ ],warnings:['车号不清']};
+ const ctx={record,DailyCore:{group,check},$,click:(id,f)=>$(id).onclick=f,esc:String,team:'丁班',draft:true,states:{库:'已在库'}};
+ require('node:vm').runInNewContext(source.slice(source.indexOf('function pos('),source.indexOf('function addRow(')),ctx);
+ const db={'018':'古城 丁班','026':'四惠 乙班','012':'土桥 甲班'};
+ ctx.editing(false);ctx.render(db);
+ assert.equal($('reviewDaily').hidden,true);
+ assert.equal($('saveDaily').hidden,false);
+ assert.match($('report').innerHTML,/丁班日检车辆.*018.*东区6道.*已在库.*全整车.*026.*21:11:07.*查空调车.*012.*20:15:07/);
+ assert.doesNotMatch($('report').innerHTML,/028|已调整|提示|未保存|车号不清|未分配/);
+ ctx.team='乙班';ctx.render(db);
+ assert.match($('report').innerHTML,/乙班日检车辆.*026.*全整车.*026.*查空调车.*012/);
+ assert.doesNotMatch($('report').innerHTML,/018/);
+ $('editDaily').onclick();assert.equal($('dailyLists').hidden,true);
+ assert.equal($('reviewDaily').hidden,false);
+ $('editDaily').onclick();assert.equal($('dailyLists').hidden,false);
+});
+test('修改区和保存弹窗不展示模型提示，仅保存失败时显示数据校验',()=>{
+ const js=fs.readFileSync(__dirname+'/../group-query/daily.js','utf8');
+ assert.doesNotMatch(html,/id="warnings"|id="recognitionSource"/);
+ assert.doesNotMatch(js,/record\.warnings|record\.source|有待核对项|提示人工核对/);
+ const save=js.slice(js.indexOf("click('saveDaily'"),js.indexOf("click('returnDaily'"));
+ assert.match(save,/DailyCore\.check\(record.rows\)/);
+ assert.match(save,/issues\.join/);
+});

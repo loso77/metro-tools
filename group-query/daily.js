@@ -46,7 +46,7 @@ function mode(value){
   smart=value;
   $('smartDaily').classList.toggle('picked',smart);
   $('fastDaily').classList.toggle('picked',!smart);
-  $('modeHint').textContent=smart?'智能识别：豆包 AI 识别左侧回库表和中间股道表，千问 AI 对照原图复核。仅一个模型成功时会提示人工核对。':'快速识别：仅用豆包 AI 识别，需自行核对修改痕迹。';
+  $('modeHint').textContent=smart?'智能识别：豆包 AI 识别左侧回库表和中间股道表，千问 AI 对照原图复核。仅一个模型成功时采用该模型结果。':'快速识别：仅用豆包 AI 识别，需自行核对修改痕迹。';
 }
 click('smartDaily',()=>mode(true));click('fastDaily',()=>mode(false));
 function choose(f){
@@ -94,8 +94,6 @@ click('scanDaily',async()=>{
     const night=$('night').value;
     for(const d of [result.sheet.date,result.review?.date])if(d&&d!==night)parsed.warnings.push('照片日期 '+d+' 与所选夜班不一致');
     if(!result.sheet.date)parsed.warnings.push('未确认照片日期，请核对夜班日期');
-    parsed.warnings=parsed.warnings.filter(w=>!['豆包未返回可用结果，仅使用千问识别，未经双模型复核，请对照原图确认。','千问未完成复核，请人工核对'].includes(w));
-    parsed.source=result.review?'':(result.provider==='qwen'?'千问':'豆包')+'单模型识别 · 未交叉复核';
     if(!parsed.rows.length)throw Error('没有有效车辆，请检查原图');
     openReport({...parsed,date:night},true,photo);
   }catch(e){msg(e.name==='AbortError'?'识别超时，请检查网络后重试':e instanceof TypeError?'无法连接日检服务，请检查网络和接口配置':e.message)}
@@ -111,26 +109,29 @@ function openReport(value,isNew,url){
   $('editNight').value=record.date;
   $('dailyRows').replaceChildren();
   record.rows.forEach(addRow);
-  $('recognitionSource').textContent=record.source||'';
-  $('warnings').textContent=[...new Set(record.warnings)].join('\n');
-  $('editMsg').textContent=DailyCore.check(record.rows).join('\n');
-  $('reviewDaily').open=isNew&&!record.rows.length;
+  $('editMsg').textContent='';
+  editing(isNew&&!record.rows.length);
   refresh();
   $('dailyResult').scrollIntoView({block:'start'});
 }
+function editing(active){
+  $('reviewDaily').hidden=!active;
+  $('dailyLists').hidden=active;
+  $('editDaily').textContent=active?'看清单':'修改';
+  $('copyDaily').hidden=active;
+}
+click('editDaily',()=>editing($('reviewDaily').hidden));
+function sections(g){
+  return [[team+'日检车辆',g.main,'main'],['全整车',g.full,'full'],['查空调车',g.flat,'flat']];
+}
 function render(db){
   const g=DailyCore.group(record.rows,db,team);
-  const issues=[...record.warnings,...DailyCore.check(record.rows)];
-  const excluded=record.rows.filter(r=>r.state==='出').map(r=>r.no);
-  const special=(title,list)=>'<div><b>'+title+' · '+list.length+'</b>'+ (list.map(r=>'<p><b>'+esc(r.no)+'</b> '+pos(r)+'<br>'+esc(when(r))+'</p>').join('')||'<p>无</p>')+'</div>';
-  $('report').innerHTML='<div class="total">'+esc(record.date)+' · 四惠夜班 · 不限车辆段<h2>'+esc(team)+'日检清单 · '+g.main.length+' 辆</h2>'+
-    ['库','回','加','疑'].map(k=>{const n=g.main.filter(r=>r.state===k).length;return n?states[k]+' '+n:''}).filter(Boolean).join('　')+'</div>'+
-    (draft?'<p class="warn">预览未保存 · '+(issues.length?issues.length+' 条提示，见清单下方':'核对后请保存')+'</p>':'')+
-    '<table><tr><th>车号<th>最终股道<th>回库时间</tr>'+g.main.map(r=>'<tr><td><b>'+esc(r.no)+'</b> '+esc(r.marks)+'<td>'+pos(r)+'<small>'+esc(r.note||'')+'</small><td>'+esc(when(r))+'</tr>').join('')+'</table>'+
-    (g.main.length?'':'<p>未匹配到本班车辆</p>')+'<h3>专项检修 <small>不限班组</small></h3><div class="special">'+special('平 · 空调螺丝',g.flat)+special('全 · 全整车辆',g.full)+'</div>'+
-    (g.unknown.length?'<p class="warn">未分配班组 '+esc(g.unknown.map(r=>r.no).join('、'))+'</p>':'');
-  $('copyDaily').disabled=draft||!!issues.length;
-  if(draft&&excluded.length)$('report').insertAdjacentHTML('beforeend','<p class="warn">请核对排除车辆 '+esc(excluded.join('、'))+'</p>');
+  $('report').innerHTML=sections(g).map(([label,list,kind])=>
+    '<h3 class="'+kind+'">'+esc(label)+'</h3>'+
+    (list.length?'<table><thead><tr><th>车号</th><th>股道</th><th>回库时间</th></tr></thead><tbody>'+
+      list.map(r=>'<tr><td><b>'+esc(r.no)+'</b></td><td>'+pos(r)+'</td><td>'+esc(when(r))+'</td></tr>').join('')+
+      '</tbody></table>':'<p>无</p>')).join('');
+  $('copyDaily').disabled=draft||!!DailyCore.check(record.rows).length;
   $('saveDaily').hidden=!draft;
 }
 function addRow(r={}){
@@ -148,17 +149,22 @@ function addRow(r={}){
 }
 function update(){
   draft=true;record.rows=Array.from($('dailyRows').children,x=>x.read());record.date=$('editNight').value;
-  $('editMsg').textContent=DailyCore.check(record.rows).join('\n');
+  $('editMsg').textContent='';
   refresh();
 }
 $('editNight').onchange=update;
 click('addDaily',()=>{addRow();update()});
 click('saveDaily',()=>{
   update();
-  if(!record.date||!record.rows.length)return $('editMsg').textContent='请填写夜班日期及车辆';
-  if(DailyCore.check(record.rows).length)return;
-  if(!confirm('已对照原表核实车号、股道、时间和专项标记？保存后将替换上次清单。'))return;
-  const saved={...record,warnings:[]};
+  const issues=DailyCore.check(record.rows);
+  if(!record.date||!record.rows.length||issues.length){
+    editing(true);
+    $('editMsg').textContent=!record.date||!record.rows.length?'请填写夜班日期及车辆':issues.join('\n');
+    $('editMsg').scrollIntoView({block:'center'});
+    return;
+  }
+  if(!confirm('保存这份日检清单？保存后将替换上次清单。'))return;
+  const saved={date:record.date,rows:record.rows,warnings:[]};
   try{localStorage.setItem(key,JSON.stringify(saved))}catch{return msg('本机保存失败，请检查存储空间')}
   openReport(saved,false,$('originalDaily').hidden?null:photo);msg('清单已保存到本机');
 });
@@ -170,7 +176,7 @@ click('lastDaily',()=>{const saved=latest();if(saved)openReport(saved,false,null
 click('manualDaily',()=>{if(!$('night').value)return msg('请选择夜班日期');openReport({date:$('night').value,rows:[],warnings:[]},true,photo);addRow()});
 click('copyDaily',async()=>{
   const g=DailyCore.group(record.rows,roster(),team);
-  const text=[record.date+' 四惠夜班',...[[team+'日检',g.main],['平 · 空调螺丝',g.flat],['全 · 全整',g.full]].map(([label,a])=>[label+' '+a.length+'辆',...a.map(r=>[r.no,pos(r),when(r)].join(' '))].join('\n'))].join('\n');
+  const text=sections(g).map(([label,list])=>[label,...(list.length?list.map(r=>[r.no,pos(r),when(r)].join(' ')):['无'])].join('\n')).join('\n\n');
   try{await navigator.clipboard.writeText(text);msg('清单已复制')}catch{prompt('请手动复制清单',text)}
 });
 document.querySelector('[data-view="dailyView"]').addEventListener('click',refresh);

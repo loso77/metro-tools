@@ -595,12 +595,19 @@
 #dailyView .special>div+div{background:#ecf3ff;color:#224d91}
 #dailyView p{margin:8px 0;line-height:1.6;overflow-wrap:anywhere}
 #dailyView .total{padding:14px;border-radius:12px;background:#086d62;color:white}
-#dailyMsg,#editMsg,#warnings,#dailyView .warn{color:#a04022;white-space:pre-line;font-size:14px;overflow-wrap:anywhere}
+#dailyMsg,#editMsg,#dailyView .warn{color:#a04022;white-space:pre-line;font-size:14px;overflow-wrap:anywhere}
 #dailyMsg:not(:empty){position:sticky;bottom:0;background:#fff4de;padding:10px;border-radius:10px}
 #dailyRows fieldset{margin:10px 0;padding:8px;border:1px solid #c7dcd7;border-radius:12px;min-width:0}
 #dailyRows input,#dailyRows select{flex:1;width:25%}
 #dailyRows input[type=checkbox]{width:auto}
 #dailyView details[open]{padding-bottom:30px}
+#dailyView #report h3{padding:9px 12px;border-radius:10px;margin:16px 0 3px;background:#086d62;color:white}
+#dailyView #report h3.full{background:#ecf3ff;color:#224d91}
+#dailyView #report h3.flat{background:#fff4df;color:#814d0e}
+#dailyView #report table{table-layout:fixed}
+#dailyView #report :is(td,th):first-child{width:22%}
+#dailyView #report :is(td,th):last-child{width:42%}
+#dailyView [hidden],body:has(#dailyView.active #dailyResult:not([hidden])) footer{display:none!important}
 </style>
 </head>
 <body>
@@ -611,7 +618,7 @@
         <div>
           <div class="title-line">
             <h1>车组查询</h1>
-            <span class="version-badge">V2.8.3</span>
+            <span class="version-badge">V2.8.4</span>
           </div>
           <div class="subtitle">快速查询车辆段与班组</div>
         </div>
@@ -665,18 +672,16 @@
 <div class="line"><button id="manualDaily">手动录入</button><button id="lastDaily" hidden></button></div>
 </div>
 <div id="dailyResult" hidden class="panel">
-<div class="line"><button id="returnDaily">← 返回日检</button><button id="copyDaily">复制清单</button></div>
-<div class="line teams"></div>
-<div id="report"></div>
-<small id="recognitionSource"></small>
-<div id="warnings"></div>
+<div class="line"><button id="returnDaily">← 返回</button><button id="editDaily">修改</button><button class="picked" id="saveDaily">保存</button><button id="copyDaily">复制</button></div>
+<div id="dailyLists"><div class="line teams"></div>
+<div id="report"></div></div>
+<div id="reviewDaily" hidden>
+<a id="originalDaily" target="_blank" rel="noopener" hidden>放大查看原图 ↗</a>
 <div id="editMsg" role="alert"></div>
-<div class="line"><a id="originalDaily" target="_blank" rel="noopener" hidden>放大查看原图 ↗</a><button class="picked" id="saveDaily">核对并保存</button></div>
-<details id="reviewDaily"><summary>手动修改清单</summary>
 <label>夜班日期 <input id="editNight" type="date"></label>
 <div id="dailyRows"></div>
 <div class="line"><button id="addDaily">＋ 添加车辆</button></div>
-</details>
+</div>
 </div>
 <div id="dailyMsg" role="status"></div>
 </section>
@@ -746,7 +751,7 @@
       </div>
     </section>
 
-    <footer>V2.8.3 · 车组查询 · 数据保存在当前设备</footer>
+    <footer>V2.8.4 · 车组查询 · 数据保存在当前设备</footer>
   </main>
   <div class="toast" id="toast" role="status"></div>
 
@@ -1056,6 +1061,6 @@
     enableOfflineMode();
   </script>
 <script src="./daily-core.js?v=4"></script>
-<script src="./daily.js?v=4"></script>
+<script src="./daily.js?v=5"></script>
 </body>
 </html>
