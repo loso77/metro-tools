@@ -1,4 +1,4 @@
-const CACHE = 'pr2607-network-fallback-v23-readable-form-labels';
+const CACHE = 'pr2607-network-fallback-v24-origin-wait';
 const APP_SHELL = ['./index.html', './manifest.json'];
 const NETWORK_TIMEOUT_MS = 1500;
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;

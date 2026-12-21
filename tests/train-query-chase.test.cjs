@@ -95,7 +95,7 @@ function reference(goals, station, start, margin, runs) {
   for(const goal of goals) {
     if(/车辆段|段一|段二|古段|洞口|28G/.test(goal.s))continue;
     const meet=sec(goal.a), ready=reachable.get(goal.s);
-    if(ready!==undefined && ready+margin*60<=meet)options.push({time:meet,stay:goal.s===station});
+    if(ready!==undefined && ready+(goal.s===station?0:margin*60)<=meet)options.push({time:meet,stay:goal.s===station});
   }
   options.sort((a,b)=>a.time-b.time || Number(b.stay)-Number(a.stay));
   return options[0] || null;
@@ -116,7 +116,7 @@ test('both built-in diagrams: timetable integrity and 240 independent exhaustive
       const actual=ctx.chaseFindPlan(target,station,start,margin,runs), expected=reference(target,station,start,margin,runs);
       assert.equal(actual ? actual.targetArrival : null,expected ? expected.time : null);
       if(actual) {
-        assert(actual.ownArrival>=start); assert(actual.lead>=margin*60);
+        assert(actual.ownArrival>=start); assert(actual.lead>=(actual.ride?margin*60:0));
         assert.equal(actual.own.s,actual.goal.s);
         assert.equal(!actual.ride,expected.stay);
         if(actual.ride)assert(actual.ride.depart>=start);
@@ -153,6 +153,14 @@ test('page integration: riding, staying, empty target and failed validation', ()
   vm.runInContext('DATA=BUILTIN_WEEKEND;chaseQuery()',ctx);
   assert.match(nodes.result.innerHTML,/停靠上行大望路（2076次）/);
   assert.match(nodes.result.innerHTML,/12:33:18/);assert.match(nodes.result.innerHTML,/提前4分27秒/);
+  ctx.document.querySelector=()=>({dataset:{minutes:'8'}});
+  nodes.chaseStation.value='四惠';nodes.chaseTarget.value='1803';nodes.chaseHour.value='14';nodes.chaseMinute.value='20';
+  vm.runInContext('DATA=BUILTIN_DATA;chaseQuery()',ctx);
+  assert.match(nodes.result.innerHTML,/四惠.*原站等候/);
+  assert.match(nodes.result.innerHTML,/14:27:05/);
+  assert.match(nodes.result.innerHTML,/1185次/);
+  assert.match(nodes.result.innerHTML,/原站等候7分5秒/);
+  assert.doesNotMatch(nodes.result.innerHTML,/满足8分钟|乘坐下行|15:27:58/);
   ctx.fixture={'01':[row('A','10:05:00')]};vm.runInContext('DATA=fixture',ctx);
   nodes.chaseStation.value='A';nodes.chaseTarget.value='01';nodes.chaseHour.value='10';nodes.chaseMinute.value='00';
   vm.runInContext('chaseQuery()',ctx);assert.match(nodes.result.innerHTML,/原站等候/);assert(!nodes.result.innerHTML.includes('undefined'));assert(!nodes.result.innerHTML.includes('下车'));

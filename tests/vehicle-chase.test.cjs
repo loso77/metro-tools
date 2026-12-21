@@ -99,9 +99,10 @@ test('玉泉路 2111次 uses the boarding table at departure and avoids duplicat
   ctx.runChase();
   assert(lines.includes('09:01:06　玉泉路乘坐上行2111次'));
   fields.lcStation='天安门东';
-  fields.lcMinute='26';
+  fields.lcMinute='28';
   ctx.runChase();
   assert(lines.includes('天安门东 原站等候'));
+  assert(lines.some(x=>x.includes('无需乘车换站')));
   assert(!lines.join('').includes('乘坐'));
   ctx.mode='weekend';
   ctx.runChase();

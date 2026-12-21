@@ -571,7 +571,7 @@ function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys) {
   function consider(ride, own, ownArrival) {
     for (const goal of goals.get(own.s) || []) {
       const targetArrival = chaseServiceSec(goal.a);
-      if (ownArrival + safetyMinutes * 60 > targetArrival) continue;
+      if (ride && ownArrival + safetyMinutes * 60 > targetArrival) continue;
       const candidate = { ride, own, goal, ownArrival, targetArrival, lead:targetArrival - ownArrival };
       if (!best || targetArrival < best.targetArrival ||
           (targetArrival === best.targetArrival && ((!ride && best.ride) ||
@@ -681,13 +681,13 @@ function chaseTargetRows(raw) {
           <label for="lcHour">最早出发时间</label>
           <div class="lcRow"><select id="lcHour" aria-label="出发小时"></select>：<select id="lcMinute" aria-label="出发分钟"></select></div>
           <div class="lcNote" id="lcTime" role="status"></div>
-          <label>安全余量</label>
+          <label>安全余量（仅限乘车换站）</label>
           <div id="lcMargin"><button>2 分钟</button><button>4 分钟</button><button>6 分钟</button><button>8 分钟</button>
           <select id="lcCustom" aria-label="自定义安全余量"><option value="" disabled>自定义</option></select></div>
           <div class="lcActions"><button id="lcRun">开始计算</button><button id="lcClear">清空</button></div>
         </section>
       </div>
-      <details id="labData"><summary>运行图管理　·　V0.2.1</summary></details>`);
+      <details id="labData"><summary>运行图管理　·　V0.2.2</summary></details>`);
     $('labData').append(imports);
     const schedule=document.createElement('div');
     schedule.id='labSchedule';
@@ -834,10 +834,10 @@ function chaseTargetRows(raw) {
       }
       line('div',chaseTimeText(plan.ownArrival)+'　'+(ride?'到达':'留在')+dispName(goal.s)+'，前往'+direction(goal)+'站台');
       line('div',chaseTimeText(plan.targetArrival)+'　目标列车进站');
-      line('p','提前 '+Math.floor(plan.lead/60)+' 分 '+plan.lead%60+' 秒，满足 '+safety+' 分钟安全余量','good');
+      line('p',(ride?'提前 ':'原站等候 ')+Math.floor(plan.lead/60)+' 分 '+plan.lead%60+' 秒'+(ride?'，满足 '+safety+' 分钟安全余量':'，无需乘车换站'),'good');
     } else {
       line('h2',state.atDepot&&!state.nextOut?'已回库':'暂无可行会合方案');
-      line('p',state.text+'。未找到满足 '+safety+' 分钟安全余量的直达或原站等候方案。');
+      line('p',state.text+'。未找到原站等候方案，也没有满足 '+safety+' 分钟安全余量的换站方案。');
     }
     $('result').append(box);
     chaseNote('lcMessage',vehicle ? vehicle+' 车 · '+table+' 号表' : '');
