@@ -60,7 +60,7 @@ test('one failed download does not block offline startup, reconnect fetches only
   handlers.install(event);await complete;
   handlers.activate(event);await complete;
   assert.equal((await context.repair()).ready,3);
-  for(const [path,file] of [['?v=old','index.html'],['vehicle-query-lab-v016/?v=0.2.2','vehicle-query-lab-v016/index.html']]){
+  for(const [path,file] of [['?v=old','index.html'],['vehicle-query-lab-v016/?v=0.2.3','vehicle-query-lab-v016/index.html']]){
     let result;
     handlers.fetch({request:{url:context.self.registration.scope+path,mode:'navigate',method:'GET'},respondWith(p){result=p}});
     assert.equal(await (await result).text(),context.self.registration.scope+file);

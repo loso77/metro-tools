@@ -10,7 +10,7 @@ for (const name of ['BUILTIN_DATA', 'BUILTIN_WEEKEND']) {
   vm.runInContext(source.split('\n').find(line => new RegExp('^const ' + name + '\\s*=').test(line)), ctx);
 }
 vm.runInContext("let DATA; const DEPOTS=['四惠段二','土桥车辆段','古段'];", ctx);
-for (const name of ['toSec', 'dispName', 'chaseServiceSec', 'chaseTimeText', 'chaseJourneys', 'chasePassengerStation', 'chaseTargetRows', 'chaseFindPlan', 'chaseVehicleState', 'chaseTurnText']) {
+for (const name of ['toSec', 'dispName', 'chaseServiceSec', 'chaseTimeText', 'chaseJourneys', 'chasePassengerStation', 'chaseTargetRows', 'chaseFindPlan', 'chaseVehicleState', 'chaseRunEnd', 'chaseTurnText']) {
   const start = source.indexOf('function ' + name + '(');
   vm.runInContext(source.slice(start, source.indexOf('\n}', start) + 2), ctx);
 }
@@ -161,6 +161,13 @@ test('page integration: riding, staying, empty target and failed validation', ()
   assert.match(nodes.result.innerHTML,/1185次/);
   assert.match(nodes.result.innerHTML,/原站等候7分5秒/);
   assert.doesNotMatch(nodes.result.innerHTML,/满足8分钟|乘坐下行|15:27:58/);
+  nodes.chaseStation.value='五棵松';nodes.chaseTarget.value='31';nodes.chaseHour.value='16';nodes.chaseMinute.value='02';
+  ctx.document.querySelector=()=>({dataset:{minutes:'2'}});
+  vm.runInContext('chaseQuery()',ctx);
+  assert.match(nodes.result.innerHTML,/表号 31 · 1245次 · 苹果园折返/);
+  nodes.chaseStation.value='四惠';nodes.chaseHour.value='22';nodes.chaseMinute.value='39';
+  vm.runInContext('chaseQuery()',ctx);
+  assert.match(nodes.result.innerHTML,/2321次 · <strong class="chase-depot">四惠车辆段回库<\/strong>/);
   ctx.fixture={'01':[row('A','10:05:00')]};vm.runInContext('DATA=fixture',ctx);
   nodes.chaseStation.value='A';nodes.chaseTarget.value='01';nodes.chaseHour.value='10';nodes.chaseMinute.value='00';
   vm.runInContext('chaseQuery()',ctx);assert.match(nodes.result.innerHTML,/原站等候/);assert(!nodes.result.innerHTML.includes('undefined'));assert(!nodes.result.innerHTML.includes('下车'));

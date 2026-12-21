@@ -3282,6 +3282,7 @@ body.vehicle-lab-refined .vehicle-control-card > .mode-tabs {margin:0;align-self
 #labData summary {cursor:pointer;text-align:right}
 .lcResult {color:#edf0f6;text-align:left;padding:12px 0;line-height:1.65}
 .lcResult h2 {font-size:29px;margin:14px 0}
+.lcResult h3.depotEnd {font-weight:900;color:#fff}
 .lcResult h3 {color:#8ecfff;font-size:17px;margin:6px 0}
 .lcResult p,.lcResult small {color:#b9c1cd;font-size:14px;margin:12px 0}
 .lcResult div {border-left:3px solid #78bdff;padding:9px 12px;font-size:16px}

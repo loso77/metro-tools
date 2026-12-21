@@ -707,7 +707,7 @@ body:not(.result-page) .chase-note { padding:7px 9px; font-size:10px; }
 body:not(.result-page) .chase-action,
 body:not(.result-page) .chase-clear { min-height:42px; padding:9px 12px; font-size:14px; }
 
-/* V2.8.40 自适应全屏展示：按可用高度逐级调整，不做整页缩放 */
+/* V2.8.41 自适应全屏展示：按可用高度逐级调整，不做整页缩放 */
 body:not(.result-page) {
   height:100vh;
   height:100dvh;
@@ -783,6 +783,7 @@ body:not(.result-page) .app-meta-tag::after {
 .chase-event:last-child { margin-bottom:0; }
 .chase-event::before { content:""; position:absolute; left:-25px; top:3px; width:10px; height:10px; border:3px solid #1a56db; border-radius:50%; background:#fff; }
 .chase-event b { font-size:15px; }
+.chase-event .chase-depot { color:#182235; font-weight:800; }
 .chase-event span { display:block; margin-top:3px; color:#718096; font-size:12px; }
 .chase-margin { margin-top:15px; padding:11px 13px; border-radius:11px; background:#edf8f2; color:#22543d; font-size:13px; font-weight:700; }
 
@@ -1121,7 +1122,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       <div class="import-status" id="importStatus"></div>
       <div id="noDataHint" style="display:none;font-size:12px;color:#e53e3e;margin-bottom:8px;">当前模式暂无运行图，请导入</div>
       <div class="reset-link" onclick="resetCurrent()">清除当前运行图</div>
-      <div class="app-meta-tag" aria-label="列车查询版本 V2.8.40 自适应全屏展示"><strong>🚇 列车查询</strong><span>1号线</span><b>V2.8.40</b></div>
+      <div class="app-meta-tag" aria-label="列车查询版本 V2.8.41 自适应全屏展示"><strong>🚇 列车查询</strong><span>1号线</span><b>V2.8.41</b></div>
     </div>
   </div><!-- /card-left -->
 
@@ -1891,6 +1892,20 @@ function chaseTurnText(targetRows, start, meetTime) {
   return turns.length ? '，随后' + turns.join('，再') : '';
 }
 
+function chaseRunEnd(rows, goal) {
+  let i = rows.indexOf(goal);
+  if (i < 0) return null;
+  while (i + 1 < rows.length && rows[i+1].c === goal.c && rows[i+1].d === goal.d &&
+         rows[i+1].e === goal.e && (!goal.e || rows[i].s !== goal.e)) i++;
+  const last = rows[i], next = rows[i+1];
+  const end = goal.e || last.s;
+  if (!end) return null;
+  const depot = isDepot(end) || /车辆段$|^四惠段一$/.test(end);
+  const turn = next && ['up','down'].includes(next.d) && next.d !== goal.d &&
+    last.s === end && (next.s === end || next.o === end);
+  return {depot, text:dispName(end) + (depot ? '回库' : turn ? '折返' : '终到')};
+}
+
 function chaseTargetRows(raw) {
   if (/^\d{4}$/.test(raw)) {
     const tables = Object.keys(DATA || {}).filter(table => (DATA[table] || []).some(r => String(r.c || '') === raw));
@@ -1951,6 +1966,9 @@ function chaseQuery() {
     const boardDirection = best.ride ? (best.ride.board.d === 'down' ? '下行' : '上行') : '';
     const goalDirection = best.goal.d === 'down' ? '下行' : '上行';
     const turnText = chaseTurnText(targetRows, start, best.targetArrival);
+    const end = chaseRunEnd(targetRows, best.goal);
+    const endText = end ? end.text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;') : '';
+    const suffix = !end ? '' : ' · ' + (end.depot ? '<strong class="chase-depot">'+endText+'</strong>' : endText);
     const targetRunText = /^\d{4}$/.test(raw)
       ? (String(best.goal.c || '') && String(best.goal.c) !== raw ? '表号 ' + target.table + ' · 接续车次 ' + best.goal.c + '次' : target.label)
       : (target.label + (best.goal.c ? ' · ' + best.goal.c + '次' : ''));
@@ -1962,7 +1980,7 @@ function chaseQuery() {
       <div class="chase-timeline">
         ${best.ride ? '<div class="chase-event"><b>' + chaseTimeText(best.ride.depart) + '　' + dispName(station) + '出发</b><span>乘坐' + boardDirection + '列车（' + best.ride.journey.train + '次）前往' + meetStation + '</span></div>' : ''}
         <div class="chase-event"><b>${chaseTimeText(best.ownArrival)}　${best.ride ? '到达' : '留在'}${meetStation}</b><span>${best.ride ? '下车并' : ''}前往${goalDirection}站台</span></div>
-        <div class="chase-event"><b>${chaseTimeText(best.targetArrival)}　目标车辆${goalDirection}进站</b><span>${targetRunText}</span></div>
+        <div class="chase-event"><b>${chaseTimeText(best.targetArrival)}　目标车辆${goalDirection}进站</b><span>${targetRunText}${suffix}</span></div>
       </div>
       <div class="chase-margin">${best.ride ? '提前' : '原站等候'}${Math.floor(best.lead / 60)}分${best.lead % 60}秒${best.ride ? '到达，满足'+safetyMinutes+'分钟安全余量' : '，无需乘车换站'}</div>`;
   } else if (atDepot) {

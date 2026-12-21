@@ -649,6 +649,20 @@ function chaseTurnText(targetRows, start, meetTime) {
   return turns.length ? '，随后' + turns.join('，再') : '';
 }
 
+function chaseRunEnd(rows, goal) {
+  let i = rows.indexOf(goal);
+  if (i < 0) return null;
+  while (i + 1 < rows.length && rows[i+1].c === goal.c && rows[i+1].d === goal.d &&
+         rows[i+1].e === goal.e && (!goal.e || rows[i].s !== goal.e)) i++;
+  const last = rows[i], next = rows[i+1];
+  const end = goal.e || last.s;
+  if (!end) return null;
+  const depot = isDepot(end) || /车辆段$|^四惠段一$/.test(end);
+  const turn = next && ['up','down'].includes(next.d) && next.d !== goal.d &&
+    last.s === end && (next.s === end || next.o === end);
+  return {depot, text:dispName(end) + (depot ? '回库' : turn ? '折返' : '终到')};
+}
+
 function chaseTargetRows(raw) {
   if (/^\d{4}$/.test(raw)) {
     const tables = Object.keys(DATA || {}).filter(table => (DATA[table] || []).some(r => String(r.c || '') === raw));
@@ -687,7 +701,7 @@ function chaseTargetRows(raw) {
           <div class="lcActions"><button id="lcRun">开始计算</button><button id="lcClear">清空</button></div>
         </section>
       </div>
-      <details id="labData"><summary>运行图管理　·　V0.2.2</summary></details>`);
+      <details id="labData"><summary>运行图管理　·　V0.2.3</summary></details>`);
     $('labData').append(imports);
     const schedule=document.createElement('div');
     schedule.id='labSchedule';
@@ -823,7 +837,8 @@ function chaseTargetRows(raw) {
     if (plan) {
       const goal=plan.goal, ride=plan.ride;
       line('h2',dispName(goal.s)+(ride?' 下车':' 原站等候'));
-      line('h3',direction(goal)+' '+goal.c+'次');
+      const end=chaseRunEnd(rows,goal);
+      line('h3',direction(goal)+' '+goal.c+'次'+(end?' · '+end.text:''),end?.depot?'depotEnd':'');
       if (map[table] && meet && meet!==map[table]) line('p',table+'号表由'+map[table]+'车换为'+meet+'车，请认准到站车号。','warn');
       if (compatible && day && !meet) line('p','目标列车到站时的车号未登记，请按表号和车次核对。','warn');
       line('p',state.text+chaseTurnText(rows,start,plan.targetArrival)+'。');
