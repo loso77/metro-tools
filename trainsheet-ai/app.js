@@ -40,6 +40,67 @@ async function check(){if(!state.base){E.connectionState.textContent='请填写 
 function showQuota(d){if(!d)return;E.quota.textContent=`今日本设备 ${d.device_used}/${d.device_limit} 次；服务总计 ${d.global_used}/${d.global_limit} 次。令牌有效至 ${new Date(d.expires_at*1000).toLocaleDateString()}。`}
 async function authorize(){const code=E.accessCode.value.trim();if(!code)return status(E.authStatus,'请输入设备授权码。','error');E.authorizeBtn.disabled=true;status(E.authStatus,'正在验证……');try{const d=await api('/auth',{method:'POST',headers:headers(false),body:JSON.stringify({code,device_name:navigator.userAgent.slice(0,120)})});state.setToken(d.token);E.accessCode.value='';authUI(true);showQuota(d);status(E.status,'设备已授权，请选择照片。','success')}catch(e){status(E.authStatus,e.message,'error')}finally{E.authorizeBtn.disabled=false}}
 function clearReviewSession(){activeReviewSession=null;singleReviewInFlight=false}
+const sampleKey='vehicle_handwriting_examples_v1';
+let recognizedPhoto=null;
+function sheetSamples(){
+  try{
+    return JSON.parse(localStorage.getItem(sampleKey)||'[]').filter(x=>
+      /^\d{3}$/.test(x?.confirmed_value)&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(x.image)).slice(0,12);
+  }catch{return []}
+}
+function sampleRequest(){
+  return sheetSamples().filter(x=>x.image.length<=300000).slice(0,4).map(({image,confirmed_value})=>({image,confirmed_value}));
+}
+function sampleStatus(){
+  const n=sheetSamples().length;
+  $('sampleCount').textContent='与车号实验、日检共用 '+n+' 条本机笔迹样本。识别和复核时最多发送最近 4 条给所选模型。';
+  $('forgetSamples').hidden=!n;
+}
+$('forgetSamples').onclick=()=>{
+  if(!confirm('清除车表识别、车号实验和日检共用的全部本机笔迹样本？已导入的数据和文字纠错记录不受影响。'))return;
+  localStorage.removeItem(sampleKey);sampleStatus();
+};
+window.addEventListener('storage',e=>{
+  if(!e.key||e.key===sampleKey)sampleStatus();
+  if(e.key==='metro_usage_refresh'&&state.token&&navigator.onLine)api('/me',{headers:headers()}).then(showQuota).catch(()=>{});
+});
+window.addEventListener('pageshow',sampleStatus);
+sampleStatus();
+function selectSample(i){
+  const row=rows[i],no=row.train_number,dialog=$('sampleDialog'),img=$('samplePhoto'),canvas=$('sampleCrop'),save=$('saveSample');
+  if(!file||file!==recognizedPhoto||!/^\d{3}$/.test(no)||hasHardRuleConflict(row))return;
+  const hint=$('sampleHint');
+  $('sampleTitle').textContent='表号 '+row.table_no+' · 车号 '+no;
+  let start;
+  function reset(){
+    start=null;save.disabled=true;canvas.hidden=true;
+    hint.textContent='滑动找到车号，依次点车号格的左上角和右下角。';
+  }
+  reset();img.src=E.preview.src;
+  img.onclick=e=>{
+    const rect=img.getBoundingClientRect(),x=(e.clientX-rect.left)/rect.width,y=(e.clientY-rect.top)/rect.height;
+    if(!start){reset();start={x,y};hint.textContent='请点同一车号格的右下角。';return}
+    const w=(x-start.x)*img.naturalWidth,h=(y-start.y)*img.naturalHeight;
+    if(w<8||h<5||w<h*.8||w>h*8||y-start.y>.12||x-start.x>.6){
+      reset();hint.textContent='请重新点选单个车号格的左上角、右下角。';return;
+    }
+    canvas.width=200;canvas.height=Math.round(200*h/w);
+    canvas.getContext('2d').drawImage(img,start.x*img.naturalWidth,start.y*img.naturalHeight,w,h,0,0,canvas.width,canvas.height);
+    start=null;canvas.hidden=false;save.disabled=false;
+    hint.textContent='确认小图里只有 '+no+' 的笔迹。点原图可重新选取。';
+  };
+  save.onclick=()=>{
+    if(save.disabled||file!==recognizedPhoto||rows[i]!==row||row.train_number!==no)return;
+    try{
+      const image=encodeCanvas(canvas,.94,300000);
+      const entry={image,confirmed_value:no,original_value:originalRows[i]?.train_number||'',model_value:originalRows[i]?.train_number||'',created_at:new Date().toISOString()};
+      localStorage.setItem(sampleKey,JSON.stringify([entry,...sheetSamples().filter(x=>x.image!==image)].slice(0,12)));
+      sampleStatus();dialog.close();status(E.status,'已保存 '+no+' 的局部笔迹。');
+    }catch{hint.textContent='保存失败，请检查本机存储空间。'}
+  };
+  dialog.showModal();
+  img.parentElement.scrollLeft=img.parentElement.scrollWidth;
+}
 function resetImage(){photoAutoFocusPending=false;resetPhotoZoom();clearReviewSession();file=null;reviewing=false;E.imageInput.value='';E.preview.src='';E.previewWrap.classList.add('hidden');E.recognizeBtn.disabled=true;status(E.status,'请选择照片。')}
 function compress(file,max=1900,quality=.86,maxLength=7200000){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{let w=img.width,h=img.height,s=Math.min(1,max/Math.max(w,h));w=Math.max(1,Math.round(w*s));h=Math.max(1,Math.round(h*s));let c=document.createElement('canvas');const draw=()=>{c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h)};draw();let q=quality,data=c.toDataURL('image/jpeg',q);while(data.length>maxLength&&q>.66){q=Math.max(.66,q-.06);data=c.toDataURL('image/jpeg',q)}for(let round=0;data.length>maxLength&&round<4;round++){const shrink=Math.max(.65,Math.min(.92,Math.sqrt(maxLength/data.length)*.92));w=Math.max(1,Math.round(w*shrink));h=Math.max(1,Math.round(h*shrink));c=document.createElement('canvas');draw();data=c.toDataURL('image/jpeg',Math.min(q,.8))}URL.revokeObjectURL(u);if(data.length>maxLength)return rej(new Error('照片压缩后仍然过大'));res(data)};img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('照片读取失败'))};img.src=u})}
 const FULL_SHEET_TABLE_REGION={left:.43,top:.06,right:1,bottom:.97};
@@ -268,7 +329,7 @@ async function retrySingleRow(index){
       body:JSON.stringify({
         mode:'review',
         review_token:session.token,
-        image:session.image,
+        image:session.image,handwriting_examples:sampleRequest(),
         config:reviewConfig([row.table_no]),
         provider:session.provider,
         focus_table_no:row.table_no,
@@ -346,6 +407,11 @@ function render(shouldScroll=true){
     const locked=reviewing||r.review_retrying||(!editAllMode&&!review);
     tr.innerHTML=`<td class="table-number">${esc(r.table_no)}</td><td class="fixed-time">${esc(r.time)}${badge}</td><td><input aria-label="表号${r.table_no}车号" data-i="${i}" data-k="train_number" value="${esc(r.train_number)}" placeholder="空" ${locked?'readonly':''}></td><td><input aria-label="表号${r.table_no}股道" data-i="${i}" data-k="track_name" value="${esc(r.track_name)}" placeholder="空" ${locked?'readonly':''}></td>`;
     if(locked)tr.classList.add('locked-row');
+    if(!reviewing&&file&&file===recognizedPhoto&&r.review_status==='manual_corrected'&&!hardConflict&&/^\d{3}$/.test(r.train_number)&&r.train_number!==originalRows[i]?.train_number){
+      const learn=document.createElement('button');
+      learn.type='button';learn.style.cssText='display:block;width:100%;min-width:0;padding:6px 0;font-size:12px;white-space:normal;color:#155bc4;background:#edf4ff;border:0;border-radius:6px';learn.textContent='保存笔迹';
+      learn.onclick=()=>selectSample(i);tr.cells[2].append(learn);
+    }
     E.resultBody.appendChild(tr);
     const attempts=reviewAttempts(r),canRetry=canRetrySingleRow(r),showReviewPanel=attempts.length||canRetry||r.review_retrying;
     if(showReviewPanel&&(!isResolvedReviewStatus(r.review_status)||hardConflict)){
@@ -407,6 +473,7 @@ async function debugModel(){
 async function recognize(){
   if(!file)return;
   clearReviewSession();
+  const inputPhoto=file;
   const chosen=selectedProvider();
   E.recognizeBtn.disabled=true;E.progress.classList.remove('hidden');
   let timer=null,phase=`${providerLabel(chosen)}正在识别当前配置的 ${sheetConfig.entries.length} 个表号`;
@@ -432,8 +499,10 @@ async function recognize(){
     timer=setInterval(()=>status(E.status,`${phase}……已等待 ${Math.floor((Date.now()-start)/1000)} 秒`),1000);
     status(E.status,`${phase}……已等待 0 秒`);
     const primaryProvider=chosen;
-    const d=await api('/recognize',{method:'POST',headers:headers(),body:JSON.stringify({image,review_image_hash:reviewImageHash,config:apiConfig(),provider:primaryProvider})});
+    const d=await api('/recognize',{method:'POST',headers:headers(),body:JSON.stringify({image,handwriting_examples:sampleRequest(),review_image_hash:reviewImageHash,config:apiConfig(),provider:primaryProvider})});
 
+    recognizedPhoto=inputPhoto;
+    try{localStorage.setItem('metro_usage_refresh',String(Date.now()))}catch{}
     rows=norm(d.rows);revalidateRows();showQuota(d.usage);
     const primaryExtra=`${providerLabel(primaryProvider)}${mainImageCropped?'右表裁切识别':'原图识别'}耗时${Math.round((d.elapsed_ms||0)/1000)}秒`;
     const reviewInfo=autoReviewEnabled()&&d.review?.token&&Array.isArray(d.review.table_nos)&&d.review.table_nos.length?d.review:null;
@@ -459,7 +528,7 @@ async function recognize(){
     status(E.status,`${primaryExtra}，结果已显示；${phase}。`);
     try{
       const reviewStarted=Date.now();
-      const settled=await Promise.allSettled(batches.map(batch=>api('/recognize',{method:'POST',headers:headers(),body:JSON.stringify({mode:'review',review_token:reviewInfo.token,image:reviewImage,config:reviewConfig(batch),provider:reviewInfo.provider,evidence_mode:reviewImageIsEvidence?'segmented_right_table':'full_image',focus_table_nos:batch,focus_instruction:'证据图左侧按表号分段放大右侧31—61表格，右侧保留完整右表与整张原图。只返回本批配置中的表号，严格按印刷表号所在行读取车号和股道，不得从其他行复制。'})})));
+      const settled=await Promise.allSettled(batches.map(batch=>api('/recognize',{method:'POST',headers:headers(),body:JSON.stringify({mode:'review',review_token:reviewInfo.token,image:reviewImage,handwriting_examples:sampleRequest(),config:reviewConfig(batch),provider:reviewInfo.provider,evidence_mode:reviewImageIsEvidence?'segmented_right_table':'full_image',focus_table_nos:batch,focus_instruction:'证据图左侧按表号分段放大右侧31—61表格，右侧保留完整右表与整张原图。只返回本批配置中的表号，严格按印刷表号所在行读取车号和股道，不得从其他行复制。'})})));
       let succeeded=0,failed=0;
       settled.forEach((result,i)=>{const batch=batches[i];if(result.status==='fulfilled'){succeeded++;mergeReview(result.value.rows,reviewInfo.provider,batch);showQuota(result.value.usage)}else{failed++;markReviewFailure(batch,result.reason?.message||'请求失败')}});
       const limited=Number(reviewInfo.total_flagged)>reviewInfo.table_nos.length?`已优先复核最疑难的${reviewInfo.table_nos.length}行，其余疑难行保留人工确认。`:'';

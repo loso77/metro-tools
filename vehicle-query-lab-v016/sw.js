@@ -1,5 +1,5 @@
-const CACHE = 'vehicle-query-lab-v016-v023';
-const APP_SHELL = ['./index.html', './manifest.json', './vehicle-lab-v018.css?v=0.2.3', './vehicle-lab-v018.js?v=0.2.3'];
+const CACHE = 'vehicle-query-lab-v016-v023a';
+const APP_SHELL = ['./index.html', './manifest.json', './vehicle-lab-v018.css?v=0.2.3', './vehicle-lab-v018.js?v=0.2.3a'];
 const NETWORK_TIMEOUT_MS = 1500;
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
 

@@ -173,6 +173,14 @@
     }
   }
 
+  window.addEventListener('storage',event=>{
+    if (!event.key || event.key===HANDWRITING_MEMORY_KEY) {
+      handwritingExamples=loadHandwritingExamples();
+      refreshHandwritingMemoryStatus();
+    }
+    if (!event.key || ['metro_usage_refresh','ts_worker','ts_token'].includes(event.key)) loadVehicleQuota();
+  });
+
   function loadHandwritingExamples() {
     try {
       const parsed = JSON.parse(localStorage.getItem(HANDWRITING_MEMORY_KEY) || '[]');
@@ -187,7 +195,7 @@
   }
 
   function saveHandwritingExamples(examples) {
-    const combined = examples.concat(handwritingExamples);
+    const combined = examples.concat(loadHandwritingExamples());
     const seen = new Set();
     handwritingExamples = combined.filter(example => {
       const key = String(example.confirmed_value || '') + ':' + String(example.image || '').slice(-96);
@@ -208,14 +216,14 @@
 
   function clearHandwritingExamples() {
     if (!handwritingExamples.length) return;
-    if (!window.confirm('清除本机保存的全部局部笔迹样本？已导入的车号数据不会受到影响。')) return;
+    if (!window.confirm('清除车号实验、日检和车表识别共用的全部局部笔迹样本？已导入的车号数据不会受到影响。')) return;
     handwritingExamples = [];
     localStorage.removeItem(HANDWRITING_MEMORY_KEY);
     refreshHandwritingMemoryStatus();
   }
 
   function requestHandwritingExamples() {
-    return handwritingExamples.slice(0, HANDWRITING_REQUEST_LIMIT).map(example => ({
+    return loadHandwritingExamples().slice(0, HANDWRITING_REQUEST_LIMIT).map(example => ({
       image: example.image,
       confirmed_value: example.confirmed_value,
       original_value: example.original_value || '',
@@ -2205,6 +2213,7 @@ function chaseTargetRows(raw) {
         : '正在一次识别' + photos.length + '张照片的日期、范围和车号，请稍候……');
       const response = await recognizePhotoBatch();
       showVehicleQuota(response.usage);
+      try { localStorage.setItem('metro_usage_refresh',String(Date.now())); } catch {}
       const responsePages = Array.isArray(response.pages) ? response.pages : [];
       const results = photos.map((photo, index) => {
         const pageResponse = responsePages.find(page => Number(page.image_index) === index + 1) || responsePages[index] || (photos.length === 1 ? response : {});

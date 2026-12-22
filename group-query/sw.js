@@ -1,8 +1,8 @@
-const CACHE_NAME = "train-group-query-v9-daily-284";
+const CACHE_NAME = "train-group-query-v10-daily-284";
 const APP_ASSETS = [
   "./index.html?v=2.8.4",
-  "./daily-core.js?v=4",
-  "./daily.js?v=5",
+  "./daily-core.js?v=5",
+  "./daily.js?v=6",
   "./manifest.webmanifest",
   "./icon.svg"
 ];

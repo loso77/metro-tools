@@ -670,6 +670,10 @@
 <div class="line"><button class="picked" id="scanDaily">开始识别</button><button id="clearDaily">清空</button></div>
 <small>识别需联网，照片将发送至所选模型。沿用车表识别授权。</small>
 <div class="line"><button id="manualDaily">手动录入</button><button id="lastDaily" hidden></button></div>
+<small id="dailyQuota" aria-live="polite"></small>
+<div class="line" style="padding:12px;border:1px solid #d8e5e2;border-radius:14px;display:flex;align-items:center">
+<small id="dailyMemory" style="flex:1"></small><button id="clearMemory" style="width:auto;flex:none;font-size:14px" hidden>清除笔迹样本</button>
+</div>
 </div>
 <div id="dailyResult" hidden class="panel">
 <div class="line"><button id="returnDaily">← 返回</button><button id="editDaily">修改</button><button class="picked" id="saveDaily">保存</button><button id="copyDaily">复制</button></div>
@@ -1060,7 +1064,7 @@
     renderRecent();
     enableOfflineMode();
   </script>
-<script src="./daily-core.js?v=4"></script>
-<script src="./daily.js?v=5"></script>
+<script src="./daily-core.js?v=5"></script>
+<script src="./daily.js?v=6"></script>
 </body>
 </html>

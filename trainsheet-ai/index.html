@@ -86,6 +86,13 @@
       <div id="progress" class="progress hidden"><div></div></div>
       <p id="status" class="status">请选择照片。</p>
       <p id="quota" class="hint"></p>
+      <div class="hint"><span id="sampleCount"></span> <button type="button" id="forgetSamples" hidden>清除笔迹样本</button></div>
+      <dialog id="sampleDialog" style="width:min(92vw,540px);border:0;border-radius:18px;padding:16px;color:#24364a">
+        <strong id="sampleTitle"></strong><p id="sampleHint" class="hint"></p>
+        <div style="overflow:auto;max-height:40dvh"><img id="samplePhoto" alt="原表局部选取" style="width:240%;max-width:none;cursor:crosshair"></div>
+        <canvas id="sampleCrop" style="max-width:100%;max-height:16dvh" hidden></canvas>
+        <form method="dialog"><button>取消</button> <button type="button" id="saveSample" class="primary">确认保存笔迹</button></form>
+      </dialog>
     </section>
 
     <section id="resultCard" class="card result-card hidden">
@@ -121,9 +128,9 @@
     </section>
   </div>
 
-  <footer>V2.7.13 · 东西区导出配色 / 分段证据图复核</footer>
+  <footer>V2.7.14 · 共用笔迹样本 / 分段证据图复核</footer>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
-<script src="app.js?v=2.7.13"></script>
+<script async src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="app.js?v=2.7.14"></script>
 </body>
 </html>

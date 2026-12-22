@@ -1,17 +1,17 @@
-const CACHE_NAME = "metro-tools-v2.8.41-vehicle-lab-v0.2.3-offline-7-daily";
+const CACHE_NAME = "metro-tools-v2.8.41-vehicle-lab-v0.2.3-offline-9-daily";
 const HOME = "./index.html";
 const TOOLS = {
   "./train-query/?v=2.8.41": ["./train-query/index.html"],
   "./vehicle-query-lab-v016/?v=0.2.3": [
     "./vehicle-query-lab-v016/index.html",
     "./vehicle-query-lab-v016/vehicle-lab-v018.css?v=0.2.3",
-    "./vehicle-query-lab-v016/vehicle-lab-v018.js?v=0.2.3"
+    "./vehicle-query-lab-v016/vehicle-lab-v018.js?v=0.2.3a"
   ],
-  "./trainsheet-ai/?v=2.7.12": [
+  "./trainsheet-ai/?v=2.7.14": [
     "./trainsheet-ai/index.html", "./trainsheet-ai/style.css",
-    "./trainsheet-ai/app.js?v=2.7.13", "./trainsheet-ai/template.xlsx"
+    "./trainsheet-ai/app.js?v=2.7.14", "./trainsheet-ai/template.xlsx"
   ],
-  "./group-query/?v=2.8.4": ["./group-query/index.html","./group-query/daily-core.js?v=4","./group-query/daily.js?v=5"]
+  "./group-query/?v=2.8.4": ["./group-query/index.html","./group-query/daily-core.js?v=5","./group-query/daily.js?v=6"]
 };
 const ASSETS = [HOME, ...Object.values(TOOLS).flat(), "./manifest.webmanifest", "./icon.svg"];
 const absolute = path => new URL(path, self.registration.scope).href;
