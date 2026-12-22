@@ -29,7 +29,7 @@ function updateProviderHint(availability){
   const available=availability||providerAvailability;
   if(available&&available[provider]===false){E.providerHint.textContent=`${providerLabel(provider)} 尚未在后端配置，请先完成 Cloudflare 环境变量设置。`;E.providerHint.classList.add('provider-warning');return}
   if(mode==='fast')E.providerHint.textContent='快速识别：豆包 AI 使用右侧31—61表格图，不自动复核。';
-  else E.providerHint.textContent=providerAvailability?.qwen===false?'智能识别：豆包 AI 使用右侧表格图主识别；千问未配置，疑难行将保留人工核对。':'智能识别：豆包 AI 使用右侧表格图主识别，千问 AI 使用分段放大右表＋完整原图证据图复核。';
+  else E.providerHint.textContent=providerAvailability?.qwen===false?'智能识别：豆包 AI 使用右侧表格图主识别；千问未配置，疑难行将保留人工核对。':'智能识别：豆包 AI 使用右侧表格图主识别，千问 AI 使用分段放大右表＋完整原图证据图复核。豆包限流时自动改用千问单独识别。';
   E.providerHint.classList.remove('provider-warning');
 }
 function status(el,msg,type=''){el.textContent=msg;el.className=`status ${type}`.trim()}
@@ -499,16 +499,17 @@ async function recognize(){
     timer=setInterval(()=>status(E.status,`${phase}……已等待 ${Math.floor((Date.now()-start)/1000)} 秒`),1000);
     status(E.status,`${phase}……已等待 0 秒`);
     const primaryProvider=chosen;
-    const d=await api('/recognize',{method:'POST',headers:headers(),body:JSON.stringify({image,handwriting_examples:sampleRequest(),review_image_hash:reviewImageHash,config:apiConfig(),provider:primaryProvider})});
+    const mode=reviewImageHash?'smart':'fast';
+    const d=await api('/recognize',{method:'POST',headers:headers(),body:JSON.stringify({image,mode,handwriting_examples:sampleRequest(),review_image_hash:reviewImageHash,config:apiConfig(),provider:primaryProvider})});
 
     recognizedPhoto=inputPhoto;
     try{localStorage.setItem('metro_usage_refresh',String(Date.now()))}catch{}
     rows=norm(d.rows);revalidateRows();showQuota(d.usage);
-    const primaryExtra=`${providerLabel(primaryProvider)}${mainImageCropped?'右表裁切识别':'原图识别'}耗时${Math.round((d.elapsed_ms||0)/1000)}秒`;
+    const primaryExtra=`${providerLabel(d.model_provider||primaryProvider)}${mainImageCropped?'右表裁切识别':'原图识别'}耗时${Math.round((d.elapsed_ms||0)/1000)}秒`;
     const reviewInfo=autoReviewEnabled()&&d.review?.token&&Array.isArray(d.review.table_nos)&&d.review.table_nos.length?d.review:null;
     if(!reviewInfo){
       originalRows=cloneRows();render();
-      const reason=autoReviewEnabled()?'没有可用的自动复核任务；疑难行已保留人工核对。':'快速模式不自动复核。';
+      const reason=d.fallback?'豆包受限，本次由千问单独识别，请核对结果。':autoReviewEnabled()?'没有可用的自动复核任务；疑难行已保留人工核对。':'快速模式不自动复核。';
       status(E.status,`识别完成（${primaryExtra}）。${reason}`,'success');
       return;
     }
