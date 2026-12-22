@@ -35,7 +35,7 @@ function updateProviderHint(availability){
 function status(el,msg,type=''){el.textContent=msg;el.className=`status ${type}`.trim()}
 function authUI(ok){E.authCard.classList.toggle('hidden',ok);E.mainCard.classList.toggle('hidden',!ok)}
 function headers(auth=true){const h={'Content-Type':'application/json'};if(auth&&state.token)h.Authorization=`Bearer ${state.token}`;return h}
-async function api(path,options={}){if(!state.base)throw new Error('请先填写 Worker 地址');const r=await fetch(state.base+path,options);let d={};try{d=await r.json()}catch{}if(!r.ok){const e=new Error(d.error||`请求失败：${r.status}`);e.status=r.status;throw e}return d}
+async function api(path,options={}){if(!state.base)throw new Error('请先填写 Worker 地址');const r=await fetch(state.base+path,options);let d;try{d=await r.json()}catch{throw new Error('服务返回异常（HTTP '+r.status+'），请刷新用量后再试')}if(!r.ok){const e=new Error(d.error||`请求失败：${r.status}`);e.status=r.status;throw e}return d}
 async function check(){if(!state.base){E.connectionState.textContent='请填写 Worker 地址。';authUI(false);return}try{const d=await api('/health',{headers:headers(false)});E.connectionState.textContent=d.ok?'Worker 连接正常。':'Worker 尚未配置完整。';updateProviderHint(d.providers);if(state.token){try{const me=await api('/me',{headers:headers()});authUI(true);showQuota(me)}catch(e){if(e.status===401)state.setToken('');authUI(false)}}}catch(e){E.connectionState.textContent='连接失败：'+e.message;authUI(false)}}
 function showQuota(d){if(!d)return;E.quota.textContent=`今日本设备 ${d.device_used}/${d.device_limit} 次；服务总计 ${d.global_used}/${d.global_limit} 次。令牌有效至 ${new Date(d.expires_at*1000).toLocaleDateString()}。`}
 async function authorize(){const code=E.accessCode.value.trim();if(!code)return status(E.authStatus,'请输入设备授权码。','error');E.authorizeBtn.disabled=true;status(E.authStatus,'正在验证……');try{const d=await api('/auth',{method:'POST',headers:headers(false),body:JSON.stringify({code,device_name:navigator.userAgent.slice(0,120)})});state.setToken(d.token);E.accessCode.value='';authUI(true);showQuota(d);status(E.status,'设备已授权，请选择照片。','success')}catch(e){status(E.authStatus,e.message,'error')}finally{E.authorizeBtn.disabled=false}}
@@ -53,7 +53,7 @@ function sampleRequest(){
 }
 function sampleStatus(){
   const n=sheetSamples().length;
-  $('sampleCount').textContent='与车号实验、日检共用 '+n+' 条本机笔迹样本。识别和复核时最多发送最近 4 条给所选模型。';
+  $('sampleCount').textContent='与车号实验、日检共用 '+n+' 条本机笔迹样本。默认单图识别，复核可参考最近 4 条。';
   $('forgetSamples').hidden=!n;
 }
 $('forgetSamples').onclick=()=>{
@@ -500,7 +500,7 @@ async function recognize(){
     status(E.status,`${phase}……已等待 0 秒`);
     const primaryProvider=chosen;
     const mode=reviewImageHash?'smart':'fast';
-    const d=await api('/recognize',{method:'POST',headers:headers(),body:JSON.stringify({image,mode,handwriting_examples:sampleRequest(),review_image_hash:reviewImageHash,config:apiConfig(),provider:primaryProvider})});
+    const d=await api('/recognize',{method:'POST',headers:headers(),body:JSON.stringify({image,mode,handwriting_examples:$('primarySamples').checked?sampleRequest():[],review_image_hash:reviewImageHash,config:apiConfig(),provider:primaryProvider})});
 
     recognizedPhoto=inputPhoto;
     try{localStorage.setItem('metro_usage_refresh',String(Date.now()))}catch{}
@@ -509,7 +509,7 @@ async function recognize(){
     const reviewInfo=autoReviewEnabled()&&d.review?.token&&Array.isArray(d.review.table_nos)&&d.review.table_nos.length?d.review:null;
     if(!reviewInfo){
       originalRows=cloneRows();render();
-      const reason=d.fallback?'豆包受限，本次由千问单独识别，请核对结果。':autoReviewEnabled()?'没有可用的自动复核任务；疑难行已保留人工核对。':'快速模式不自动复核。';
+      const reason=d.fallback?(d.fallback_reason||'豆包识别未完成')+'，本次由千问单图识别，请核对结果。':autoReviewEnabled()?'没有可用的自动复核任务；疑难行已保留人工核对。':'快速模式不自动复核。';
       status(E.status,`识别完成（${primaryExtra}）。${reason}`,'success');
       return;
     }
