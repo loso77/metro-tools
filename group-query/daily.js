@@ -187,7 +187,7 @@ function dailyRegions(source,budget){
       const tilt=key==='returns'||key==='tracks'?grid.slope:0;
       ctx.setTransform(scale,0,-tilt*scale,scale,(tilt*grid.mid-left)*scale,-top*scale);
       ctx.drawImage(source,0,0,w,h);
-      regions[key]=canvas.toDataURL('image/jpeg',.92);
+      regions[key]=canvas.toDataURL('image/jpeg',.89);
       if(!regions[key].startsWith('data:image/jpeg;')||(budget-=regions[key].length)<0)return;
     }
     return {regions,grid};
@@ -199,7 +199,7 @@ async function jpeg(){
   const canvas=document.createElement('canvas');
   canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);
   canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
-  const url=canvas.toDataURL('image/jpeg',.93);
+  const url=canvas.toDataURL('image/jpeg',.86);
   let crops;
   try{crops=dailyRegions(canvas,8800000-url.length)}catch{/* Fall back to the full photo on low-memory devices. */}
   canvas.width=canvas.height=1;
@@ -216,7 +216,8 @@ click('scanDaily',async()=>{
   busy=true;
   const controls=$('dailyInput').querySelectorAll('button,input');
   controls.forEach(b=>b.disabled=true);
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),95000);
+  const controller=new AbortController();
+  let stage='photo',timer;
   msg(smart?'正在识别并交叉复核…':'正在识别…');
   try{
     const {image,regions,grid}=await jpeg();
@@ -227,9 +228,13 @@ click('scanDaily',async()=>{
       if(sample.length>300000||sample.length>remaining)continue;
       handwriting_examples.push({image:sample,confirmed_value});remaining-=sample.length;
     }
+    stage='request';
+    timer=setTimeout(()=>controller.abort(),95000);
     const res=await fetch(base+'/recognize-daily',{method:'POST',redirect:'error',signal:controller.signal,
       headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({image,regions,handwriting_examples,mode:smart?'smart':'fast'})});
-    const result=await res.json().catch(()=>null);
+    const result=await res.json().catch(e=>{if(e.name==='AbortError'||e instanceof TypeError)throw e;return null});
+    stage='result';
+    if(!result){quota();throw Error('日检服务响应异常（HTTP '+res.status+'），请稍后再试')}
     if(!res.ok||!result?.sheet)throw Error(result?.error||'日检接口不可用，请检查后端版本及设备授权');
     if(result.usage){quotaSeq++;showQuota(result.usage)}else quota();
     try{localStorage.setItem(usageKey,String(Date.now()))}catch{}
@@ -239,7 +244,13 @@ click('scanDaily',async()=>{
     if(!result.sheet.date)parsed.warnings.push('未确认照片日期，请核对夜班日期');
     if(!parsed.rows.length)throw Error('没有有效车辆，请检查原图');
     openReport({...parsed,date:night},true,photo,grid?{grid,sheet:result.sheet}:null);
-  }catch(e){msg(e.name==='AbortError'?'识别超时，请检查网络后重试':e instanceof TypeError?'无法连接日检服务，请检查网络和接口配置':e.message)}
+  }catch(e){
+    if(stage==='request'){
+      quota();
+      msg(e.name==='AbortError'?'日检服务响应超时，未收到结果，请稍后查看次数':'日检连接中断，未收到结果，请稍后查看次数');
+    }else if(e instanceof TypeError)msg(stage==='photo'?'照片处理失败，请重新选择原图':'已收到日检响应，清单生成失败');
+    else msg(e.message);
+  }
   finally{clearTimeout(timer);busy=false;controls.forEach(b=>b.disabled=false)}
 });
 function pos(r){return /^[0-9]+[AC]$/.test(r.track)?(r.track.endsWith('A')?'东区':'西区')+r.track.slice(0,-1)+'道':'股道待核实'}
