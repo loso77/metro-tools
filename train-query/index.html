@@ -707,7 +707,7 @@ body:not(.result-page) .chase-note { padding:7px 9px; font-size:10px; }
 body:not(.result-page) .chase-action,
 body:not(.result-page) .chase-clear { min-height:42px; padding:9px 12px; font-size:14px; }
 
-/* V2.8.48 自适应全屏展示：按可用高度逐级调整，不做整页缩放 */
+/* V2.8.49 自适应全屏展示：按可用高度逐级调整，不做整页缩放 */
 body:not(.result-page) {
   height:100vh;
   height:100dvh;
@@ -1055,6 +1055,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 #chaseStation{display:none!important}
 #smartLine{display:flex;align-items:center;justify-content:space-between;color:#304666;font-size:13px;font-weight:600;cursor:pointer}
 #smartChoice{appearance:none;width:38px;height:22px;background:#b8c4d4;border-radius:20px;padding:3px;margin:0;border:0;cursor:pointer;box-sizing:border-box}
+#smartLine:not(:has(:checked)) small{visibility:hidden}
 #smartChoice:checked{background:#1957de}
 #smartChoice:before{content:'';display:block;width:16px;height:16px;background:white;border-radius:50%}
 #smartChoice:checked:before{transform:translateX(16px)}
@@ -1136,7 +1137,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         <div class="station-time-cycle-hint">点击选择时间 · 都不选则使用当前时间</div>
       </div>
       <div><span class="chase-label">安全余量（仅限乘车换站）</span><div id="safetyChips" class="safety-chips" role="group" aria-label="安全余量"><button type="button" class="safety-chip active" data-minutes="2">2分钟</button><button type="button" class="safety-chip" data-minutes="4">4分钟</button><button type="button" class="safety-chip" data-minutes="6">6分钟</button><button type="button" class="safety-chip" data-minutes="8">8分钟</button><button type="button" class="safety-chip" data-custom="true">自定义</button></div><select id="safetyCustom" class="safety-custom-select" aria-label="自定义安全余量（分钟）" hidden></select></div>
-      <div class="chase-note"><label id="smartLine">智能推荐<input type="checkbox" role="switch" id="smartChoice" checked></label></div>
+      <div class="chase-note"><label id="smartLine">智能推荐 <small style="font-weight:400;color:#506581">分离站台换向至少留5分钟</small><input type="checkbox" role="switch" id="smartChoice" checked></label></div>
       <div class="query-page-message" id="chasePageMessage" role="status" aria-live="polite"></div>
       <div class="chase-action-row">
         <button type="button" class="chase-action" onclick="chaseQuery()">开始计算</button>
@@ -1154,7 +1155,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       <div class="import-status" id="importStatus"></div>
       <div id="noDataHint" style="display:none;font-size:12px;color:#e53e3e;margin-bottom:8px;">当前模式暂无运行图，请导入</div>
       <div class="reset-link" onclick="resetCurrent()">清除当前运行图</div>
-      <div class="app-meta-tag" aria-label="列车查询版本 V2.8.48 自适应全屏展示"><strong>🚇 列车查询</strong><span>1号线</span><b>V2.8.48</b></div>
+      <div class="app-meta-tag" aria-label="列车查询版本 V2.8.49 自适应全屏展示"><strong>🚇 列车查询</strong><span>1号线</span><b>V2.8.49</b></div>
     </div>
   </div><!-- /card-left -->
 
@@ -1888,6 +1889,7 @@ function chasePassengerStation(name) {
   return !!name && !passOnly(name) && !/(车辆段|段一|段二|古段|洞口|28G)/.test(name);
 }
 
+const separatePlatforms=new Set('福寿岭 苹果园 古城 八角游乐园 四惠东 高碑店 传媒大学 双桥 管庄 八里桥 通州北苑 果园 九棵树 梨园 临河里 土桥'.split(' '));
 function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys, smart=true) {
   if (!chasePassengerStation(station) || !Number.isFinite(start) || !Number.isInteger(safetyMinutes) || safetyMinutes < 1 || safetyMinutes > 30) return null;
   const targetSet = new Set(targetRows);
@@ -1908,7 +1910,7 @@ function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys, smar
   const waiting=local?{ride:null,own:{s:station},goal:local,ownArrival:start,targetArrival:limit,lead:limit-start}:null;
   if(smart && waiting && waiting.lead<=480)return waiting;
   let fastest=null, baseline=null;
-  const safe=[], comfortable=[];
+  const safe=[];
   function earlier(a,b){
     if(!a || b.targetArrival<a.targetArrival)return b;
     if(b.targetArrival>a.targetArrival)return a;
@@ -1922,9 +1924,12 @@ function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys, smar
       const option={ride,own,goal,ownArrival,targetArrival,lead,stops};
       // Compare against the shortest selectable margin, never recommend an unsafe ride.
       baseline=earlier(baseline,option);
-      if(lead<safetyMinutes*60)continue;
+      const reverse=own.d!==goal.d;
+      option.platformRule=smart && reverse && separatePlatforms.has(own.s);
+      option.minimum=option.platformRule?Math.max(5,safetyMinutes):safetyMinutes;
+      if(lead<option.minimum*60)continue;
       safe.push(option);
-      if(smart && lead>=(safetyMinutes+3)*60)comfortable.push(option);
+
     }
   }
   for (const journey of journeys) {
@@ -1951,9 +1956,7 @@ function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys, smar
   const maxStops=waiting && baseline ? baseline.stops : Infinity;
   for(const option of safe)if(option.stops<=maxStops)fastest=earlier(fastest,option);
   if(!fastest)return waiting;
-  let preferred=null;
-  for(const option of comfortable)if(option.stops<=fastest.stops)preferred=earlier(preferred,option);
-  return preferred || fastest;
+  return fastest;
 }
 
 function chaseVehicleState(targetRows, start) {
@@ -2109,7 +2112,7 @@ function chaseQuery() {
         <div class="chase-event"><b>${chaseTimeText(best.ownArrival)}　${best.ride ? '到达' : '留在'}${meetStation}</b><span>${best.ride ? '下车并' : ''}前往${goalDirection}站台</span></div>
         <div class="chase-event"><b>${chaseTimeText(best.targetArrival)}　目标车辆${goalDirection}进站</b><span>${targetRunText}${suffix}</span></div>
       </div>
-      <div class="chase-margin">${best.ride ? '提前' : '原站等候'}${Math.floor(best.lead / 60)}分${best.lead % 60}秒${best.ride ? '到达，满足'+safetyMinutes+'分钟安全余量' : '，无需乘车换站'}</div>`;
+      <div class="chase-margin">${best.ride ? '提前' : '原站等候'}${Math.floor(best.lead / 60)}分${best.lead % 60}秒${best.ride ? '到达，'+(best.platformRule?'跨站台换向，':'')+'满足'+best.minimum+'分钟安全余量' : '，无需乘车换站'}</div>`;
   } else if (atDepot) {
     const depot = state.depot;
     result.innerHTML = `
@@ -2126,7 +2129,7 @@ function chaseQuery() {
       <div class="divider"></div>
       <div class="result-meta-row"><div class="query-tag">${target.label}</div><div class="result-badge badge-none">○ 计算结果</div></div>
       <div class="big-station">暂无可行会合方案</div>
-      <div class="chase-summary">${state.text}。当前运行图内未找到满足${safetyMinutes}分钟安全余量的方案。</div>
+      <div class="chase-summary">${state.text}。当前运行图内未找到满足安全余量的方案（设定${safetyMinutes}分钟${smart&&safetyMinutes<5?"，分离站台换向至少5分钟":""}）。</div>
       ${nextReturn ? '<div class="chase-margin">该车辆于' + chaseTimeText(chaseServiceSec(nextReturn.a)) + '回库（' + dispName(nextReturn.s) + '）</div>' : ''}`;
   }
   hasActiveQuery = true;

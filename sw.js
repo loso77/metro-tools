@@ -1,7 +1,7 @@
-const CACHE_NAME = "metro-tools-v2.8.48-vehicle-lab-v0.2.3-offline-12-sheet";
+const CACHE_NAME = "metro-tools-v2.8.49-vehicle-lab-v0.2.3-offline-12-sheet";
 const HOME = "./index.html";
 const TOOLS = {
-  "./train-query/?v=2.8.48": ["./train-query/index.html"],
+  "./train-query/?v=2.8.49": ["./train-query/index.html"],
   "./vehicle-query-lab-v016/?v=0.2.3": [
     "./vehicle-query-lab-v016/index.html",
     "./vehicle-query-lab-v016/vehicle-lab-v018.css?v=0.2.3",
