@@ -707,7 +707,7 @@ body:not(.result-page) .chase-note { padding:7px 9px; font-size:10px; }
 body:not(.result-page) .chase-action,
 body:not(.result-page) .chase-clear { min-height:42px; padding:9px 12px; font-size:14px; }
 
-/* V2.8.41 自适应全屏展示：按可用高度逐级调整，不做整页缩放 */
+/* V2.8.48 自适应全屏展示：按可用高度逐级调整，不做整页缩放 */
 body:not(.result-page) {
   height:100vh;
   height:100dvh;
@@ -1032,8 +1032,40 @@ var o=((a=s[17])==null?void 0:a[0])?Ob(e,e[_b(s[17][0].data)][0]):[];var l=vb(s[
 var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.s.r;c<=n.e.r;++c){i=Ta(c);for(f=n.s.c;f<=n.e.c;++f){r=s[f]+i;t=l?(e[c]||[])[f]:e[r];a="";if(t===undefined)continue;else if(t.F!=null){r=t.F;if(!t.f)continue;a=t.f;if(r.indexOf(":")==-1)r=r+":"+r}if(t.f!=null)a=t.f;else if(t.t=="z")continue;else if(t.t=="n"&&t.v!=null)a=""+t.v;else if(t.t=="b")a=t.v?"TRUE":"FALSE";else if(t.w!==undefined)a="'"+t.w;else if(t.v===undefined)continue;else if(t.t=="s")a="'"+t.v;else a=""+t.v;o[o.length]=r+"="+a}}return o}function xw(e,r,t){var a=t||{};var n=+!a.skipHeader;var i=e||{};var s=0,f=0;if(i&&a.origin!=null){if(typeof a.origin=="number")s=a.origin;else{var o=typeof a.origin=="string"?Oa(a.origin):a.origin;s=o.r;f=o.c}}var l;var c={s:{c:0,r:0},e:{c:f,r:s+r.length-1+n}};if(i["!ref"]){var h=Da(i["!ref"]);c.e.c=Math.max(c.e.c,h.e.c);c.e.r=Math.max(c.e.r,h.e.r);if(s==-1){s=h.e.r+1;c.e.r=s+r.length-1+n}}else{if(s==-1){s=0;c.e.r=r.length-1+n}}var u=a.header||[],d=0;r.forEach(function(e,r){rr(e).forEach(function(t){if((d=u.indexOf(t))==-1)u[d=u.length]=t;var o=e[t];var c="z";var h="";var v=Ra({c:f+d,r:s+r+n});l=Rw(i,v);if(o&&typeof o==="object"&&!(o instanceof Date)){i[v]=o}else{if(typeof o=="number")c="n";else if(typeof o=="boolean")c="b";else if(typeof o=="string")c="s";else if(o instanceof Date){c="d";if(!a.cellDates){c="n";o=fr(o)}h=a.dateNF||X[14]}else if(o===null&&a.nullError){c="e";o=0}if(!l)i[v]=l={t:c,v:o};else{l.t=c;l.v=o;delete l.w;delete l.R;if(h)l.z=h}if(h)l.z=h}})});c.e.c=Math.max(c.e.c,f+u.length-1);var v=Ta(s);if(n)for(d=0;d<u.length;++d)i[ya(d+f)+v]={t:"s",v:u[d]};i["!ref"]=Na(c);return i}function Ow(e,r){return xw(null,e,r)}function Rw(e,r,t){if(typeof r=="string"){if(Array.isArray(e)){var a=Oa(r);if(!e[a.r])e[a.r]=[];return e[a.r][a.c]||(e[a.r][a.c]={t:"z"})}return e[r]||(e[r]={t:"z"})}if(typeof r!="number")return Rw(e,Ra(r));return Rw(e,Ra({r:r,c:t||0}))}function Iw(e,r){if(typeof r=="number"){if(r>=0&&e.SheetNames.length>r)return r;throw new Error("Cannot find sheet # "+r)}else if(typeof r=="string"){var t=e.SheetNames.indexOf(r);if(t>-1)return t;throw new Error("Cannot find sheet name |"+r+"|")}else throw new Error("Cannot find sheet |"+r+"|")}function Nw(){return{SheetNames:[],Sheets:{}}}function Dw(e,r,t,a){var n=1;if(!t)for(;n<=65535;++n,t=undefined)if(e.SheetNames.indexOf(t="Sheet"+n)==-1)break;if(!t||e.SheetNames.length>=65535)throw new Error("Too many worksheets");if(a&&e.SheetNames.indexOf(t)>=0){var i=t.match(/(^.*?)(\d+)$/);n=i&&+i[2]||0;var s=i&&i[1]||t;for(++n;n<=65535;++n)if(e.SheetNames.indexOf(t=s+n)==-1)break}Jp(t);if(e.SheetNames.indexOf(t)>=0)throw new Error("Worksheet with name |"+t+"| already exists!");e.SheetNames.push(t);e.Sheets[t]=r;return t}function Fw(e,r,t){if(!e.Workbook)e.Workbook={};if(!e.Workbook.Sheets)e.Workbook.Sheets=[];var a=Iw(e,r);if(!e.Workbook.Sheets[a])e.Workbook.Sheets[a]={};switch(t){case 0:;case 1:;case 2:break;default:throw new Error("Bad sheet visibility setting "+t);}e.Workbook.Sheets[a].Hidden=t}function Pw(e,r){e.z=r;return e}function Lw(e,r,t){if(!r){delete e.l}else{e.l={Target:r};if(t)e.l.Tooltip=t}return e}function Mw(e,r,t){return Lw(e,"#"+r,t)}function Uw(e,r,t){if(!e.c)e.c=[];e.c.push({t:r,a:t||"SheetJS"})}function Bw(e,r,t,a){var n=typeof r!="string"?r:Da(r);var i=typeof r=="string"?r:Na(r);for(var s=n.s.r;s<=n.e.r;++s)for(var f=n.s.c;f<=n.e.c;++f){var o=Rw(e,s,f);o.t="n";o.F=i;delete o.v;if(s==n.s.r&&f==n.s.c){o.f=t;if(a)o.D=true}}return e}var Ww={encode_col:ya,encode_row:Ta,encode_cell:Ra,encode_range:Na,decode_col:Ca,decode_row:ka,split_cell:xa,decode_cell:Oa,decode_range:Ia,format_cell:Pa,sheet_add_aoa:Ma,sheet_add_json:xw,sheet_add_dom:Gm,aoa_to_sheet:Ua,json_to_sheet:Ow,table_to_sheet:jm,table_to_book:Xm,sheet_to_csv:yw,sheet_to_txt:Sw,sheet_to_json:Aw,sheet_to_html:Vm,sheet_to_formulae:_w,sheet_to_row_object_array:Aw,sheet_get_cell:Rw,book_new:Nw,book_append_sheet:Dw,book_set_sheet_visibility:Fw,cell_set_number_format:Pw,cell_set_hyperlink:Lw,cell_set_internal_link:Mw,cell_add_comment:Uw,sheet_set_array_formula:Bw,consts:{SHEET_VISIBLE:0,SHEET_HIDDEN:1,SHEET_VERY_HIDDEN:2}};var Hw;function zw(e){Hw=e}function Vw(e,r){var t=Hw();var a=r==null?{}:r;if(e==null||e["!ref"]==null){t.push(null);return t}var n=Da(e["!ref"]);var i=a.FS!==undefined?a.FS:",",s=i.charCodeAt(0);var f=a.RS!==undefined?a.RS:"\n",o=f.charCodeAt(0);var l=new RegExp((i=="|"?"\\|":i)+"+$");var c="",h=[];a.dense=Array.isArray(e);var u=a.skipHidden&&e["!cols"]||[];var d=a.skipHidden&&e["!rows"]||[];for(var v=n.s.c;v<=n.e.c;++v)if(!(u[v]||{}).hidden)h[v]=ya(v);var p=n.s.r;var g=false,m=0;t._read=function(){if(!g){g=true;return t.push("\ufeff")}while(p<=n.e.r){++p;if((d[p-1]||{}).hidden)continue;c=Cw(e,n,p-1,h,s,o,i,a);if(c!=null){if(a.strip)c=c.replace(l,"");if(c||a.blankrows!==false)return t.push((m++?f:"")+c)}}return t.push(null)};return t}function Gw(e,r){var t=Hw();var a=r||{};var n=a.header!=null?a.header:Bm;var i=a.footer!=null?a.footer:Wm;t.push(n);var s=Ia(e["!ref"]);a.dense=Array.isArray(e);t.push(zm(e,s,a));var f=s.s.r;var o=false;t._read=function(){if(f>s.e.r){if(!o){o=true;t.push("</table>"+i)}return t.push(null)}while(f<=s.e.r){t.push(Um(e,s,f,a));++f;break}};return t}function jw(e,r){var t=Hw({objectMode:true});if(e==null||e["!ref"]==null){t.push(null);return t}var a={t:"n",v:0},n=0,i=1,s=[],f=0,o="";var l={s:{r:0,c:0},e:{r:0,c:0}};var c=r||{};var h=c.range!=null?c.range:e["!ref"];if(c.header===1)n=1;else if(c.header==="A")n=2;else if(Array.isArray(c.header))n=3;switch(typeof h){case"string":l=Da(h);break;case"number":l=Da(e["!ref"]);l.s.r=h;break;default:l=h;}if(n>0)i=0;var u=Ta(l.s.r);var d=[];var v=0;var p=Array.isArray(e);var g=l.s.r,m=0;var b={};if(p&&!e[g])e[g]=[];var w=c.skipHidden&&e["!cols"]||[];var k=c.skipHidden&&e["!rows"]||[];for(m=l.s.c;m<=l.e.c;++m){if((w[m]||{}).hidden)continue;d[m]=ya(m);a=p?e[g][m]:e[d[m]+u];switch(n){case 1:s[m]=m-l.s.c;break;case 2:s[m]=d[m];break;case 3:s[m]=c.header[m-l.s.c];break;default:if(a==null)a={w:"__EMPTY",t:"s"};o=f=Pa(a,null,c);v=b[f]||0;if(!v)b[f]=1;else{do{o=f+"_"+v++}while(b[o]);b[f]=v;b[o]=1}s[m]=o;}}g=l.s.r+i;t._read=function(){while(g<=l.e.r){if((k[g-1]||{}).hidden)continue;var r=Tw(e,l,g,d,n,s,p,c);++g;if(r.isempty===false||(n===1?c.blankrows!==false:!!c.blankrows)){t.push(r.row);return}}return t.push(null)};return t}var Xw={to_json:jw,to_html:Gw,to_csv:Vw,set_readable:zw};if(typeof vm!=="undefined")e.parse_xlscfb=vm;e.parse_zip=Xb;e.read=iw;e.readFile=sw;e.readFileSync=sw;e.write=gw;e.writeFile=bw;e.writeFileSync=bw;e.writeFileAsync=kw;e.utils=Ww;e.writeXLSX=pw;e.writeFileXLSX=ww;e.SSF=Ve;if(typeof Xw!=="undefined")e.stream=Xw;if(typeof Ke!=="undefined")e.CFB=Ke;if(typeof require!=="undefined"){var $w=undefined;if(($w||{}).Readable)zw($w.Readable)}}if(typeof exports!=="undefined")make_xlsx_lib(exports);else if(typeof module!=="undefined"&&module.exports)make_xlsx_lib(module.exports);else if(typeof define==="function"&&define.amd)define("xlsx",function(){if(!XLSX.version)make_xlsx_lib(XLSX);return XLSX});else make_xlsx_lib(XLSX);if(typeof window!=="undefined"&&!window.XLSX)try{window.XLSX=XLSX}catch(e){}
 
 </script>
-</head>
+<style>
+#stationPanel{border:0;border-radius:22px 22px 0 0;color:#172944;width:min(100%,480px);padding:16px 16px calc(14px + env(safe-area-inset-bottom));margin:auto auto 0;background:white;box-sizing:border-box;max-height:96dvh}
+#stationPanel[open]{display:flex;flex-direction:column;height:min(74dvh,740px)}
+#stationPanel::backdrop{background:#152a4959}
+#stationPanel button,#stationPanel label{font:inherit;margin:0;padding:10px 12px;display:flex;align-items:center;gap:10px;background:white;color:inherit;border:0;border-radius:10px;cursor:pointer}
+#stationPanel header,#stationPanel footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#stationPanel header button,#stationPanel footer button{background:#eef4ff;color:#1854cf;font-weight:600;font-size:14px}
+#stationPanel footer button{flex:1;justify-content:center}
+#stationPanel #saveStops{flex:2;background:#1957de;color:white}
+#stationPanel [hidden]{display:none!important}
+#stopRows{overflow:auto;overscroll-behavior:contain;flex:1;margin-bottom:10px}
+#stopRows :is(button,label){width:100%;min-height:44px;border-bottom:1px solid #eff3fa;box-sizing:border-box}
+#stopRows input{margin:0 0 0 auto;width:20px;height:20px;accent-color:#1854df}
+#stopRows .blocked{color:#8995a7}
+#stopRows .chosen{background:#eaf1ff;color:#1957de;font-weight:bold}
+#stopRows .chosen:after{content:'✓';margin-left:auto}
+#stopRows small{background:#fff0eb;color:#b53610;padding:3px 6px;font-size:12px;border-radius:6px}
+#stopHint{margin:9px 0;background:#f4f7fb;color:#506581;padding:8px;border-radius:8px;font-size:13px}
+#stationButton{text-align:left;cursor:pointer;padding:0 12px}
+#stationButton:after{content:'⌄';float:right}
+#chaseStation{display:none!important}
+#smartLine{display:flex;align-items:center;justify-content:space-between;color:#304666;font-size:13px;font-weight:600;cursor:pointer}
+#smartChoice{appearance:none;width:38px;height:22px;background:#b8c4d4;border-radius:20px;padding:3px;margin:0;border:0;cursor:pointer;box-sizing:border-box}
+#smartChoice:checked{background:#1957de}
+#smartChoice:before{content:'';display:block;width:16px;height:16px;background:white;border-radius:50%}
+#smartChoice:checked:before{transform:translateX(16px)}
+@media(max-height:500px){#stationPanel[open]{height:96dvh;padding:6px 14px}}
+</style></head>
 <body>
+<dialog id="stationPanel" aria-labelledby="stopTitle">
+<header><strong id="stopTitle">选择所在车站</strong><button id="manageStops">管理封站</button><span id="stopCount" hidden></span></header>
+<p id="stopHint"></p><div id="stopRows"></div>
+<footer><button id="cancelStops">关闭</button><button id="saveStops" hidden>保存封站设置</button></footer>
+</dialog>
 <div class="card">
   <div class="card-left">
   <div class="status-strip">
@@ -1092,7 +1124,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   </div>
   <div class="feature-panel" id="chaseControls" hidden>
     <div class="chase-grid">
-      <div><label class="chase-label" for="chaseStation">我所在的车站</label><select id="chaseStation" class="chase-select" aria-describedby="chaseStationMessage"></select><div class="query-page-message" id="chaseStationMessage" role="status" aria-live="polite"></div></div>
+      <div><label class="chase-label" for="stationButton">我所在的车站</label><button type="button" class="chase-select" id="stationButton" aria-haspopup="dialog" aria-describedby="chaseStationMessage"></button><select hidden id="chaseStation" class="chase-select" aria-describedby="chaseStationMessage"></select><div class="query-page-message" id="chaseStationMessage" role="status" aria-live="polite"></div></div>
       <div><label class="chase-label" for="chaseTarget">输入目标表号或车次</label><input id="chaseTarget" class="chase-target" inputmode="numeric" maxlength="4" placeholder="表号如31 / 车次如1803" aria-describedby="chaseTargetMessage"><div class="query-page-message" id="chaseTargetMessage" role="status" aria-live="polite"></div></div>
       <div class="station-time-row">
         <span class="station-time-label">最早出发时间（只选小时按整点计算）</span>
@@ -1104,7 +1136,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         <div class="station-time-cycle-hint">点击选择时间 · 都不选则使用当前时间</div>
       </div>
       <div><span class="chase-label">安全余量（仅限乘车换站）</span><div id="safetyChips" class="safety-chips" role="group" aria-label="安全余量"><button type="button" class="safety-chip active" data-minutes="2">2分钟</button><button type="button" class="safety-chip" data-minutes="4">4分钟</button><button type="button" class="safety-chip" data-minutes="6">6分钟</button><button type="button" class="safety-chip" data-minutes="8">8分钟</button><button type="button" class="safety-chip" data-custom="true">自定义</button></div><select id="safetyCustom" class="safety-custom-select" aria-label="自定义安全余量（分钟）" hidden></select></div>
-      <div class="chase-note">比较原站等候及上下行直达方案，并衔接目标车辆折返后的车次。</div>
+      <div class="chase-note"><label id="smartLine">智能推荐<input type="checkbox" role="switch" id="smartChoice" checked></label></div>
       <div class="query-page-message" id="chasePageMessage" role="status" aria-live="polite"></div>
       <div class="chase-action-row">
         <button type="button" class="chase-action" onclick="chaseQuery()">开始计算</button>
@@ -1122,7 +1154,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       <div class="import-status" id="importStatus"></div>
       <div id="noDataHint" style="display:none;font-size:12px;color:#e53e3e;margin-bottom:8px;">当前模式暂无运行图，请导入</div>
       <div class="reset-link" onclick="resetCurrent()">清除当前运行图</div>
-      <div class="app-meta-tag" aria-label="列车查询版本 V2.8.41 自适应全屏展示"><strong>🚇 列车查询</strong><span>1号线</span><b>V2.8.41</b></div>
+      <div class="app-meta-tag" aria-label="列车查询版本 V2.8.48 自适应全屏展示"><strong>🚇 列车查询</strong><span>1号线</span><b>V2.8.48</b></div>
     </div>
   </div><!-- /card-left -->
 
@@ -1500,6 +1532,60 @@ function resetCurrent() {
 
 // 填充站点下拉菜单
 const STATIONS = ["福寿岭","苹果园", "古城", "八角游乐园", "八宝山", "玉泉路", "五棵松", "万寿路", "公主坟", "军事博物馆", "木樨地", "南礼士路", "复兴门", "西单", "天安门西", "天安门东", "王府井", "东单", "建国门", "永安里", "国贸", "大望路", "四惠", "四惠东", "高碑店", "传媒大学", "双桥", "管庄", "八里桥", "通州北苑", "果园", "九棵树", "梨园", "临河里", "土桥", "花庄", "环球度假区"];
+let closedStops=new Set(['八角游乐园'])
+function setClosed(list){closedStops=new Set(Array.isArray(list)?list:['八角游乐园'])}
+function passOnly(name){return closedStops.has(String(name||'').trim())}
+
+const stationUI=id=>document.getElementById(id);
+const panel=stationUI('stationPanel'),origin=stationUI('chaseStation'),smartChoice=stationUI('smartChoice');
+try{setClosed(JSON.parse(localStorage.getItem('metro.closed.v1')))}catch{}
+try{smartChoice.checked=localStorage.getItem('metro.smart')!=='false'}catch{}
+function syncOrigin(){stationUI('stationButton').textContent=origin.value||'— 选择所在车站 —'}
+function resetPlan(){
+  hasActiveQuery=false;pendingResultPageOpen=false;
+  stationUI('result').textContent='';clearChaseValidation();syncOrigin();
+}
+smartChoice.onchange=()=>{
+  resetPlan();
+  try{localStorage.setItem('metro.smart',String(smartChoice.checked))}catch{alert('本次生效，未能保存偏好')}
+};
+let stopDraft;
+function drawStations(edit){
+  stopDraft=new Set(closedStops);
+  const list=stationUI('stopRows'),count=stationUI('stopCount'),hint=stationUI('stopHint');
+  stationUI('stopTitle').textContent=edit?'管理封站':'选择所在车站';
+  stationUI('manageStops').hidden=edit;count.hidden=!edit;
+  stationUI('saveStops').hidden=!edit;
+  stationUI('cancelStops').textContent=edit?'取消':'关闭';
+  stationUI('cancelStops').onclick=()=>edit?drawStations(false):panel.close();
+  const update=()=>count.textContent='已选 '+stopDraft.size+' 站';
+  update();
+  hint.textContent=edit?'勾选表示封站，取消勾选即可恢复。':!stopDraft.size?'当前没有封站。':(stopDraft.size>3?'共 '+stopDraft.size+' 站':[...stopDraft].join('、'))+'封站，列车通过不停车。';
+  list.replaceChildren();
+  for(const option of Array.from(origin.options).slice(1)){
+    const name=option.value,row=document.createElement(edit?'label':'button');
+    row.textContent=name;
+    const tag=document.createElement('small');tag.textContent='已封站';row.append(tag);
+    const paint=()=>{tag.hidden=!stopDraft.has(name);row.classList.toggle('blocked',!tag.hidden);update()};
+    paint();
+    if(edit){
+      const check=document.createElement('input');check.type='checkbox';check.checked=stopDraft.has(name);
+      check.onchange=()=>{if(check.checked)stopDraft.add(name);else stopDraft.delete(name);paint()};
+      row.append(check);
+    }else{
+      row.disabled=passOnly(name);row.classList.toggle('chosen',name===origin.value);
+      row.onclick=()=>{origin.value=name;resetPlan();panel.close()};
+    }
+    list.append(row);
+  }
+  list.scrollTop=0;
+}
+stationUI('stationButton').onclick=()=>{drawStations(false);panel.showModal()};
+stationUI('manageStops').onclick=()=>drawStations(true);
+stationUI('saveStops').onclick=()=>{
+  try{localStorage.setItem('metro.closed.v1',JSON.stringify([...stopDraft]))}catch{stationUI('stopHint').textContent='保存失败，请检查本机存储后重试';return}
+  setClosed([...stopDraft]);refreshStationOptions();resetPlan();drawStations(false);
+};
 function refreshStationOptions() {
   const sel = document.getElementById('stationSelect');
   const chaseSel = document.getElementById('chaseStation');
@@ -1525,7 +1611,7 @@ function refreshStationOptions() {
     sel.appendChild(first);
     names.forEach(s => {
       const opt = document.createElement('option');
-      opt.value = s; opt.textContent = s;
+      opt.value = s; opt.textContent = passOnly(s)?s+"（封站，仅通过）":s;
       sel.appendChild(opt);
     });
     if (seen.has(previous)) sel.value = previous;
@@ -1539,9 +1625,10 @@ function refreshStationOptions() {
     names.forEach(s => {
       const opt = document.createElement('option');
       opt.value = s; opt.textContent = s;
-      chaseSel.appendChild(opt);
+      opt.disabled=passOnly(s);chaseSel.appendChild(opt);
     });
-    if (seen.has(chasePrevious)) chaseSel.value = chasePrevious;
+    if (seen.has(chasePrevious)&&!passOnly(chasePrevious)) chaseSel.value = chasePrevious;
+    syncOrigin();
   }
 }
 refreshStationOptions();
@@ -1727,7 +1814,8 @@ function showStationBoard(el, station) {
     if (type === 'app')   extra = '<span class="bd-sub">到 ' + shortTime(r.a) + '</span>';
     if (type === 'leave') extra = '<span class="bd-sub">发 ' + shortTime(r.p) + '</span>';
     if (type === 'stop')  extra = '<span class="bd-sub">' + shortTime(r.a) + ' 到 / ' + shortTime(r.p) + ' 发</span>';
-    return '<div class="bd-train">' +
+    if(passOnly(station)) extra='<span class="bd-sub">通过 '+r.a+'</span>';
+    return '<div class="bd-train">'  +
            tableControl +
            '<span class="bd-no">'+r.c+'</span>' + extra + '</div>';
   }
@@ -1750,8 +1838,8 @@ function showStationBoard(el, station) {
       '<div class="bd-sec-t bd-grid-label">↑ 已驶出</div><div class="bd-sec-t bd-grid-label">↑ 已驶出</div>' +
       '<div class="bd-cell">'+trainCell(up.leave,'leave')+'</div><div class="bd-cell">'+trainCell(down.leave,'leave')+'</div>' +
     '</div>';
+  if(passOnly(station)) el.innerHTML=el.innerHTML.replace(station,station+'（封站）').replace(/即将到达/g,'即将通过').replace(/正在停靠（已到达）/g,'通过不停车').replace(/已驶出/g,'已通过');
 }
-
 
 // 车辆段集合
 const DEPOTS = ['四惠段二','土桥车辆段','古段'];
@@ -1797,40 +1885,56 @@ function chaseJourneys() {
 }
 
 function chasePassengerStation(name) {
-  return !!name && !/(车辆段|段一|段二|古段|洞口|28G)/.test(name);
+  return !!name && !passOnly(name) && !/(车辆段|段一|段二|古段|洞口|28G)/.test(name);
 }
 
-function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys) {
+function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys, smart=true) {
   if (!chasePassengerStation(station) || !Number.isFinite(start) || !Number.isInteger(safetyMinutes) || safetyMinutes < 1 || safetyMinutes > 30) return null;
+  const targetSet = new Set(targetRows);
   const goals = new Map();
   for (const goal of targetRows) {
     if (!chasePassengerStation(goal.s) || !['up', 'down'].includes(goal.d)) continue;
     const arrival = chaseServiceSec(goal.a);
+    if(goal.s===station && arrival<=start && start<chaseServiceSec(goal.p)){
+      return {present:true,ride:null,own:{s:station},goal,ownArrival:start,targetArrival:arrival,lead:0};
+    }
     if (!Number.isFinite(arrival) || arrival < start) continue;
     if (!goals.has(goal.s)) goals.set(goal.s, []);
     goals.get(goal.s).push(goal);
   }
-  let best = null;
-  function consider(ride, own, ownArrival) {
-    for (const goal of goals.get(own.s) || []) {
-      const targetArrival = chaseServiceSec(goal.a);
-      if (ride && ownArrival + safetyMinutes * 60 > targetArrival) continue;
-      const candidate = { ride, own, goal, ownArrival, targetArrival, lead:targetArrival - ownArrival };
-      if (!best || targetArrival < best.targetArrival ||
-          (targetArrival === best.targetArrival && ((!ride && best.ride) ||
-            (!!ride === !!best.ride && ownArrival < best.ownArrival)))) best = candidate;
+  const local=(goals.get(station)||[]).reduce((earliest,r)=>
+    !earliest || chaseServiceSec(r.a)<chaseServiceSec(earliest.a)?r:earliest,null);
+  const limit=local?chaseServiceSec(local.a):Infinity;
+  const waiting=local?{ride:null,own:{s:station},goal:local,ownArrival:start,targetArrival:limit,lead:limit-start}:null;
+  if(smart && waiting && waiting.lead<=480)return waiting;
+  let fastest=null, baseline=null;
+  const safe=[], comfortable=[];
+  function earlier(a,b){
+    if(!a || b.targetArrival<a.targetArrival)return b;
+    if(b.targetArrival>a.targetArrival)return a;
+    if(b.stops!==a.stops)return b.stops<a.stops?b:a;
+    return b.lead>a.lead?b:a;
+  }
+  function consider(ride,own,ownArrival,stops){
+    for(const goal of goals.get(own.s)||[]){
+      const targetArrival=chaseServiceSec(goal.a),lead=targetArrival-ownArrival;
+      if(targetArrival>=limit || lead<60)continue;
+      const option={ride,own,goal,ownArrival,targetArrival,lead,stops};
+      // Compare against the shortest selectable margin, never recommend an unsafe ride.
+      baseline=earlier(baseline,option);
+      if(lead<safetyMinutes*60)continue;
+      safe.push(option);
+      if(smart && lead>=(safetyMinutes+3)*60)comfortable.push(option);
     }
   }
-  // Staying at the origin is a real option; its ready time is now, not an earlier train arrival.
-  consider(null, { s:station }, start);
   for (const journey of journeys) {
     for (let idx = 0; idx < journey.rows.length - 1; idx++) {
       const board = journey.rows[idx];
-      if (board.s !== station || !['up', 'down'].includes(board.d)) continue;
+      if (board.s !== station || targetSet.has(board) || !['up', 'down'].includes(board.d)) continue;
       const depart = chaseServiceSec(board.p);
-      if (!Number.isFinite(depart) || depart < start || (best && depart > best.targetArrival)) continue;
+      if (!Number.isFinite(depart) || depart < start || depart >= limit) continue;
       const ride = { journey, idx, board, depart };
-      let previousDeparture = depart;
+      let stops=0, previousDeparture = depart;
       for (const own of journey.rows.slice(idx + 1)) {
         const arrival = chaseServiceSec(own.a);
         const departure = chaseServiceSec(own.p);
@@ -1839,11 +1943,17 @@ function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys) {
         previousDeparture = departure;
         if (isDepot(own.s) || /28G/.test(own.s)) break;
         if (!chasePassengerStation(own.s)) continue;
-        consider(ride, own, arrival);
+        consider(ride, own, arrival, ++stops);
       }
     }
   }
-  return best;
+  // When waiting is possible, raising the margin must not force a longer trip.
+  const maxStops=waiting && baseline ? baseline.stops : Infinity;
+  for(const option of safe)if(option.stops<=maxStops)fastest=earlier(fastest,option);
+  if(!fastest)return waiting;
+  let preferred=null;
+  for(const option of comfortable)if(option.stops<=fastest.stops)preferred=earlier(preferred,option);
+  return preferred || fastest;
 }
 
 function chaseVehicleState(targetRows, start) {
@@ -1866,6 +1976,7 @@ function chaseVehicleState(targetRows, start) {
   let text;
   if (atDepot) text = '目标车辆位于' + depot + (nextOut ? '，计划' + chaseTimeText(chaseServiceSec(nextOut.p)) + '出库' : '，今日无后续出库记录');
   else if (!previous) text = '目标车辆尚未开始运行图中的首个车次';
+  else if (passOnly(previous.s) && start <= chaseServiceSec(previous.p)) text = '目标车辆通过'+previous.s+'（封站不停）' + run;
   else if (start < chaseServiceSec(previous.p)) text = '目标车辆停靠' + direction + dispName(previous.s) + run;
   else if (next && String(previous.c) === String(next.c) && previous.d === next.d) text = '目标车辆正从' + direction + dispName(previous.s) + '驶向' + dispName(next.s) + run;
   else if (next && !isDepot(next.s) && (next.o === previous.s || next.s === previous.s)) text = '目标车辆在' + dispName(previous.s) + '等待接续车次' + (previous.d !== next.d ? '（折返）' : '');
@@ -1918,6 +2029,7 @@ function chaseTargetRows(raw) {
 }
 
 function chaseQuery() {
+  const smart=document.getElementById('smartChoice').checked;
   setQueryPageMessage();
   const station = document.getElementById('chaseStation').value;
   const raw = document.getElementById('chaseTarget').value.trim();
@@ -1936,6 +2048,7 @@ function chaseQuery() {
     result.innerHTML = '<p class="error-msg">' + message + '</p>';
     setQueryPageMessage(message);
   };
+  if (passOnly(station)) return fail(station+'封站，请选择其他车站');
   if (!station && !raw) return fail('请选择所在车站并输入目标表号或车次');
   if (!station) return fail('请选择所在车站');
   if (!raw) return fail('请输入目标表号或车次');
@@ -1956,7 +2069,7 @@ function chaseQuery() {
   if (target.error) return fail(target.error);
   if (!target.rows.length) return fail('目标表号暂无运行记录');
   const targetRows = [...target.rows].sort((a, b) => chaseServiceSec(a.a) - chaseServiceSec(b.a));
-  const best = chaseFindPlan(targetRows, station, start, safetyMinutes, chaseJourneys());
+  const best = chaseFindPlan(targetRows, station, start, safetyMinutes, chaseJourneys(), smart);
   const state = chaseVehicleState(targetRows, start);
   const { atDepot, nextOut, nextReturn, lastReturn } = state;
 
@@ -1972,9 +2085,23 @@ function chaseQuery() {
     const targetRunText = /^\d{4}$/.test(raw)
       ? (String(best.goal.c || '') && String(best.goal.c) !== raw ? '表号 ' + target.table + ' · 接续车次 ' + best.goal.c + '次' : target.label)
       : (target.label + (best.goal.c ? ' · ' + best.goal.c + '次' : ''));
+    if(best.present){
+      result.innerHTML = `
+      <div class="divider"></div>
+      <div class="result-meta-row"><div class="query-tag">${target.label}</div><div class="result-badge badge-stopping">● 本站停靠中</div></div>
+      <div class="big-station">${meetStation}<span class="station-action">${goalDirection}站台</span></div>
+      <div class="chase-summary">按运行图，目标车辆正在本站停靠，无需乘车换站。</div>
+      <div class="chase-timeline">
+        <div class="chase-event"><b>${chaseTimeText(best.targetArrival)}　目标车辆${goalDirection}进站</b><span>${targetRunText}${suffix}</span></div>
+        <div class="chase-event"><b>${chaseTimeText(chaseServiceSec(best.goal.p))}　计划结束停靠</b></div>
+      </div>`;
+      hasActiveQuery=true;
+      showResultPage();
+      return;
+    }
     result.innerHTML = `
       <div class="divider"></div>
-      <div class="result-meta-row"><div class="query-tag">${target.label}</div><div class="result-badge badge-stopping">● ${best.ride ? '最快直达方案' : '原站等候方案'}</div></div>
+      <div class="result-meta-row"><div class="query-tag">${target.label}</div><div class="result-badge badge-stopping">● ${best.ride ? (smart?'推荐直达方案':'最快直达方案') : '原站等候方案'}</div></div>
       <div class="big-station">${meetStation}<span class="station-action">${best.ride ? '下车' : '原站等候'}</span></div>
       <div class="chase-summary">${state.text}${turnText}。${best.ride ? '建议前往<strong>' + meetStation + '</strong>与之会合，到站后前往' : '建议留在本站，前往'}${goalDirection}站台等待目标车辆。</div>
       <div class="chase-timeline">
@@ -2031,7 +2158,7 @@ function appendStation(el, raw, station, queryType) {
 
   const label = queryType === 'train' ? ('车次 '+raw) : ('表号 '+raw);
   let html = '<div class="station-result"><div class="station-result-title">' +
-             label + ' 到「' + station + '」的时刻</div>';
+             label + (passOnly(station)?' 通过「'+station+'」的时刻（封站不停）':' 到「' + station + '」的时刻')+'</div>';
 
   if (recs.length === 0) {
     html += '<div class="sr-item" style="color:#a0aec0;">该' +
@@ -2058,7 +2185,7 @@ function appendStation(el, raw, station, queryType) {
     return list.map(r => {
       const hl = (r === nextRec) ? ' sr-next' : '';
       return '<div class="srcol-item' + hl + '">' +
-        '<span class="srcol-time">' + r.a + '<span class="srcol-arrival">到达' + dispName(r.s) + '</span></span>' +
+        '<span class="srcol-time">' + r.a + '<span class="srcol-arrival">' + (passOnly(r.s)?'通过':'到达') + dispName(r.s) + '</span></span>' +
         '<span class="srcol-route">' + dispName(r.o) + '→' + dispName(r.e) + '</span>' +
       '</div>';
     }).join('');
@@ -2071,7 +2198,6 @@ function appendStation(el, raw, station, queryType) {
   html += '</div>';
   el.innerHTML += html;
 }
-
 
 // 一键清空：恢复到初始未查询状态
 function clearAll() {
@@ -2102,7 +2228,7 @@ function clearChase() {
   const custom = document.getElementById('safetyCustom');
   const res = document.getElementById('result');
   const hint = document.getElementById('hint');
-  if (station) station.value = '';
+  if (station) station.value = ''; syncOrigin();
   if (target) target.value = '';
   if (hour) hour.value = '';
   if (minute) minute.value = '';
@@ -2345,6 +2471,13 @@ function query(openResultPage = true) {
 
     // 停靠在站
     if (isStoppingForQuery(as, ds)) {
+      if(passOnly(r.s)){
+        el.innerHTML = '<div class="divider"></div>'+resultMetaRow('badge-running','▶ 通过不停车',r)+
+         '<div class="big-station">'+r.s+'</div><div class="route-row">'+dirTag(r.d)+' '+dispName(r.o)+' → '+dispName(r.e)+'</div>'+
+         '<div class="time-info"><div class="time-row">计划通过时刻<span class="time-val">'+r.a+'</span></div><div class="time-row">查询时刻<span class="time-val">'+nt+'</span></div></div>'+depotInfo;
+        appendStation(el,raw,station,queryType);
+        return;
+      }
       const atDepot = isDepot(r.s);
       el.innerHTML = `
         <div class="divider"></div>
@@ -2438,8 +2571,8 @@ function query(openResultPage = true) {
             ${dirTag(r.d)} ${dispName(r.o)} <span class="route-arrow">→</span> ${dispName(r.e)}
           </div>
           <div class="time-info">
-            <div class="time-row"><span>离开 ${dispName(dispFromSta)}${fromTag}</span><span class="time-val">${dispFromTime}</span></div>
-            <div class="time-row"><span>到达 ${dispName(dispToSta)}${toTag}</span><span class="time-val">${dispToTime}</span></div>
+            <div class="time-row"><span>${passOnly(dispFromSta)?'通过':'离开'} ${dispName(dispFromSta)}${fromTag}</span><span class="time-val">${dispFromTime}</span></div>
+            <div class="time-row"><span>${passOnly(dispToSta)?'通过':'到达'} ${dispName(dispToSta)}${toTag}</span><span class="time-val">${dispToTime}</span></div>
             <div class="time-row"><span>查询时刻</span><span class="time-val">${nt}</span></div>
           </div>${depotInfo}`;
         appendStation(el, raw, station, queryType);
@@ -2468,7 +2601,7 @@ function query(openResultPage = true) {
       </div>
       <div class="time-info">
         <div class="time-row"><span>离开 ${dispName(lastRec.s)}</span><span class="time-val">${lastRec.p}</span></div>
-        <div class="time-row"><span>到达 ${dispName(firstRec.s)}</span><span class="time-val">${firstRec.a}</span></div>
+        <div class="time-row"><span>${passOnly(firstRec.s)?'通过':'到达'} ${dispName(firstRec.s)}</span><span class="time-val">${firstRec.a}</span></div>
         <div class="time-row"><span>查询时刻</span><span class="time-val">${nt}</span></div>
       </div>${depotInfo}`;
     appendStation(el, raw, station, queryType);
@@ -2587,3 +2720,4 @@ if ('serviceWorker' in navigator) {
 </script>
 </body>
 </html>
+
