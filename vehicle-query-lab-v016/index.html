@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#1a56db">
 <title>列车查询 · 车号实验版 v0.1</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="vehicle-lab-v018.css?v=0.2.3">
+<link rel="stylesheet" href="vehicle-lab-v018.css?v=0.2.4">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 :root {
@@ -774,6 +774,12 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 </script>
 </head>
 <body>
+<dialog id="stationPanel" aria-labelledby="stopTitle">
+<header><strong id="stopTitle">选择所在车站</strong><button id="manageStops">管理封站</button><span id="stopCount" hidden></span></header>
+<p id="stopHint"></p><div id="stopRows"></div>
+<footer><button id="cancelStops">关闭</button><button id="saveStops" hidden>保存封站设置</button></footer>
+</dialog>
+
 <h1>🚇 列车查询</h1>
 <p class="subtitle">北京地铁1号线 · 实时位置定位</p>
 
@@ -1954,6 +1960,6 @@ if ('serviceWorker' in navigator) {
 })();
 
 </script>
-<script src="vehicle-lab-v018.js?v=0.2.3a"></script>
+<script src="vehicle-lab-v018.js?v=0.2.4"></script>
 </body>
 </html>

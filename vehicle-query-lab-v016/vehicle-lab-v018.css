@@ -3305,3 +3305,44 @@ body.vehicle-lab-refined .vehicle-control-card > .mode-tabs {margin:0;align-self
 
 #labPursuit #lcStation {flex:0 0 44px;align-self:stretch}
 #labPursuit .lcRow {flex-shrink:0}
+
+#stationPanel{border:0;border-radius:22px 22px 0 0;color:#edf3fa;width:min(100%,480px);padding:16px 16px calc(14px + env(safe-area-inset-bottom));margin:auto auto 0;background:#1d2027;box-sizing:border-box;max-height:96dvh}
+#stationPanel[open]{display:flex;flex-direction:column;height:min(74dvh,740px)}
+#stationPanel::backdrop{background:#152a4959}
+#stationPanel button,#stationPanel label{font:inherit;margin:0;padding:10px 12px;display:flex;align-items:center;gap:10px;background:#1d2027;color:inherit;border:0;border-radius:10px;cursor:pointer}
+#stationPanel header,#stationPanel footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#stationPanel header button,#stationPanel footer button{background:#29394a;color:#8dcfff;font-weight:600;font-size:14px}
+#stationPanel footer button{flex:1;justify-content:center}
+#stationPanel #saveStops{flex:2;background:#74bfff;color:#1d2027}
+#stationPanel [hidden]{display:none!important}
+#stopRows{overflow:auto;overscroll-behavior:contain;flex:1;margin-bottom:10px}
+#stopRows :is(button,label){width:100%;min-height:44px;border-bottom:1px solid #303641;box-sizing:border-box}
+#stopRows input{margin:0 0 0 auto;width:20px;height:20px;accent-color:#67baff}
+#stopRows .blocked{color:#8995a7}
+#stopRows .chosen{background:#203f58;color:#74bfff;font-weight:bold}
+#stopRows .chosen:after{content:'✓';margin-left:auto}
+#stopRows small{background:#fff0eb;color:#b53610;padding:3px 6px;font-size:12px;border-radius:6px}
+#stopHint{margin:9px 0;background:#262d38;color:#b4c2d3;padding:8px;border-radius:8px;font-size:13px}
+#stationButton{text-align:left;cursor:pointer;padding:0 38px 0 12px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23718096' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;
+    background-position:right 14px center;
+  }
+#lcStation{display:none!important}
+#smartLine{display:flex;align-items:center;justify-content:space-between;color:#304666;font-size:13px;font-weight:600;cursor:pointer}
+#smartChoice{appearance:none;width:38px;height:22px;background:#b8c4d4;border-radius:20px;padding:3px;margin:0;border:0;cursor:pointer;box-sizing:border-box}
+#smartLine:not(:has(:checked)) small{visibility:hidden}
+#smartChoice:checked{background:#74bfff}
+#smartChoice:before{content:'';display:block;width:16px;height:16px;background:#1d2027;border-radius:50%}
+#smartChoice:checked:before{transform:translateX(16px)}
+@media(max-height:500px){#stationPanel[open]{height:96dvh;padding:6px 14px}}
+
+#stationPanel #saveStops{color:#071621}
+#stationPanel #stopRows button,#stationPanel #stopRows label{margin:0;font-size:16px;justify-content:flex-start;text-align:left}
+#labPursuit #stationButton{width:100%;flex:0 0 44px;border:1px solid #404854;border-radius:10px;background-color:#1c2027;color:#edf3fa;font-size:16px;margin:0;appearance:none}
+#labPursuit #smartLine{color:#eff4fb;margin:8px 0 0;padding:7px 10px;background:#222831;border-radius:10px;font-size:13px;gap:5px}
+#smartLine small{font-size:11px;color:#b7c6d8;font-weight:400}
+#labPursuit #smartChoice{appearance:none;flex:none;min-width:38px;width:38px;height:22px;min-height:22px;padding:3px;border:0;border-radius:22px;background:#66717e;margin:0}
+#labPursuit #smartChoice:checked{background:#87caff}
+#labPursuit #smartChoice:before{background:#fff}
+#labPursuit #smartChoice:checked:before{background:#13202d}

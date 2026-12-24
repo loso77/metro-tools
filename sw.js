@@ -1,11 +1,11 @@
-const CACHE_NAME = "metro-tools-v2.8.50-vehicle-lab-v0.2.3-offline-12-sheet";
+const CACHE_NAME = "metro-tools-v2.8.51-vehicle-lab-v0.2.4-offline-12-sheet";
 const HOME = "./index.html";
 const TOOLS = {
-  "./train-query/?v=2.8.50": ["./train-query/index.html"],
-  "./vehicle-query-lab-v016/?v=0.2.3": [
+  "./train-query/?v=2.8.51": ["./train-query/index.html"],
+  "./vehicle-query-lab-v016/?v=0.2.4": [
     "./vehicle-query-lab-v016/index.html",
-    "./vehicle-query-lab-v016/vehicle-lab-v018.css?v=0.2.3",
-    "./vehicle-query-lab-v016/vehicle-lab-v018.js?v=0.2.3a"
+    "./vehicle-query-lab-v016/vehicle-lab-v018.css?v=0.2.4",
+    "./vehicle-query-lab-v016/vehicle-lab-v018.js?v=0.2.4"
   ],
   "./trainsheet-ai/?v=2.7.16": [
     "./trainsheet-ai/index.html", "./trainsheet-ai/style.css",

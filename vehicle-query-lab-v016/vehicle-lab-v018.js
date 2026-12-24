@@ -529,6 +529,10 @@
   }
 
   // Keep this offline copy in sync with train-query (covered by parity test).
+let closedStops=new Set(['八角游乐园'])
+function setClosed(list){closedStops=new Set(Array.isArray(list)?list:['八角游乐园'])}
+function passOnly(name){return closedStops.has(String(name||'').trim())}
+
 function chaseServiceSec(time) {
   const sec = toSec(time);
   return sec < 3 * 3600 ? sec + 86400 : sec;
@@ -562,40 +566,60 @@ function chaseJourneys() {
 }
 
 function chasePassengerStation(name) {
-  return !!name && !/(车辆段|段一|段二|古段|洞口|28G)/.test(name);
+  return !!name && !passOnly(name) && !/(车辆段|段一|段二|古段|洞口|28G)/.test(name);
 }
 
-function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys) {
+const separatePlatforms=new Set('福寿岭 苹果园 古城 八角游乐园 四惠东 高碑店 传媒大学 双桥 管庄 八里桥 通州北苑 果园 九棵树 梨园 临河里 土桥'.split(' '));
+function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys, smart=true) {
   if (!chasePassengerStation(station) || !Number.isFinite(start) || !Number.isInteger(safetyMinutes) || safetyMinutes < 1 || safetyMinutes > 30) return null;
+  const targetSet = new Set(targetRows);
   const goals = new Map();
   for (const goal of targetRows) {
     if (!chasePassengerStation(goal.s) || !['up', 'down'].includes(goal.d)) continue;
     const arrival = chaseServiceSec(goal.a);
+    if(goal.s===station && arrival<=start && start<chaseServiceSec(goal.p)){
+      return {present:true,ride:null,own:{s:station},goal,ownArrival:start,targetArrival:arrival,lead:0};
+    }
     if (!Number.isFinite(arrival) || arrival < start) continue;
     if (!goals.has(goal.s)) goals.set(goal.s, []);
     goals.get(goal.s).push(goal);
   }
-  let best = null;
-  function consider(ride, own, ownArrival) {
-    for (const goal of goals.get(own.s) || []) {
-      const targetArrival = chaseServiceSec(goal.a);
-      if (ride && ownArrival + safetyMinutes * 60 > targetArrival) continue;
-      const candidate = { ride, own, goal, ownArrival, targetArrival, lead:targetArrival - ownArrival };
-      if (!best || targetArrival < best.targetArrival ||
-          (targetArrival === best.targetArrival && ((!ride && best.ride) ||
-            (!!ride === !!best.ride && ownArrival < best.ownArrival)))) best = candidate;
+  const local=(goals.get(station)||[]).reduce((earliest,r)=>
+    !earliest || chaseServiceSec(r.a)<chaseServiceSec(earliest.a)?r:earliest,null);
+  const limit=local?chaseServiceSec(local.a):Infinity;
+  const waiting=local?{ride:null,own:{s:station},goal:local,ownArrival:start,targetArrival:limit,lead:limit-start}:null;
+  if(smart && waiting && waiting.lead<=480)return waiting;
+  let fastest=null, baseline=null;
+  const safe=[];
+  function earlier(a,b){
+    if(!a || b.targetArrival<a.targetArrival)return b;
+    if(b.targetArrival>a.targetArrival)return a;
+    if(b.stops!==a.stops)return b.stops<a.stops?b:a;
+    return b.lead>a.lead?b:a;
+  }
+  function consider(ride,own,ownArrival,stops){
+    for(const goal of goals.get(own.s)||[]){
+      const targetArrival=chaseServiceSec(goal.a),lead=targetArrival-ownArrival;
+      if(targetArrival>=limit || lead<60)continue;
+      const option={ride,own,goal,ownArrival,targetArrival,lead,stops};
+      // Compare against the shortest selectable margin, never recommend an unsafe ride.
+      baseline=earlier(baseline,option);
+      const reverse=own.d!==goal.d;
+      option.platformRule=smart && reverse && separatePlatforms.has(own.s);
+      option.minimum=option.platformRule?Math.max(5,safetyMinutes):safetyMinutes;
+      if(lead<option.minimum*60)continue;
+      safe.push(option);
+
     }
   }
-  // Staying at the origin is a real option; its ready time is now, not an earlier train arrival.
-  consider(null, { s:station }, start);
   for (const journey of journeys) {
     for (let idx = 0; idx < journey.rows.length - 1; idx++) {
       const board = journey.rows[idx];
-      if (board.s !== station || !['up', 'down'].includes(board.d)) continue;
+      if (board.s !== station || targetSet.has(board) || !['up', 'down'].includes(board.d)) continue;
       const depart = chaseServiceSec(board.p);
-      if (!Number.isFinite(depart) || depart < start || (best && depart > best.targetArrival)) continue;
+      if (!Number.isFinite(depart) || depart < start || depart >= limit) continue;
       const ride = { journey, idx, board, depart };
-      let previousDeparture = depart;
+      let stops=0, previousDeparture = depart;
       for (const own of journey.rows.slice(idx + 1)) {
         const arrival = chaseServiceSec(own.a);
         const departure = chaseServiceSec(own.p);
@@ -604,11 +628,15 @@ function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys) {
         previousDeparture = departure;
         if (isDepot(own.s) || /28G/.test(own.s)) break;
         if (!chasePassengerStation(own.s)) continue;
-        consider(ride, own, arrival);
+        consider(ride, own, arrival, ++stops);
       }
     }
   }
-  return best;
+  // When waiting is possible, raising the margin must not force a longer trip.
+  const maxStops=waiting && baseline ? baseline.stops : Infinity;
+  for(const option of safe)if(option.stops<=maxStops)fastest=earlier(fastest,option);
+  if(!fastest)return waiting;
+  return fastest;
 }
 
 function chaseVehicleState(targetRows, start) {
@@ -631,6 +659,7 @@ function chaseVehicleState(targetRows, start) {
   let text;
   if (atDepot) text = '目标车辆位于' + depot + (nextOut ? '，计划' + chaseTimeText(chaseServiceSec(nextOut.p)) + '出库' : '，今日无后续出库记录');
   else if (!previous) text = '目标车辆尚未开始运行图中的首个车次';
+  else if (passOnly(previous.s) && start <= chaseServiceSec(previous.p)) text = '目标车辆通过'+previous.s+'（封站不停）' + run;
   else if (start < chaseServiceSec(previous.p)) text = '目标车辆停靠' + direction + dispName(previous.s) + run;
   else if (next && String(previous.c) === String(next.c) && previous.d === next.d) text = '目标车辆正从' + direction + dispName(previous.s) + '驶向' + dispName(next.s) + run;
   else if (next && !isDepot(next.s) && (next.o === previous.s || next.s === previous.s)) text = '目标车辆在' + dispName(previous.s) + '等待接续车次' + (previous.d !== next.d ? '（折返）' : '');
@@ -693,8 +722,8 @@ function chaseTargetRows(raw) {
       <div id="labPanels">
         <section id="labLookup"></section>
         <section id="labPursuit" hidden>
-          <label for="lcStation">我所在的车站</label>
-          <select id="lcStation"></select>
+          <label for="stationButton">我所在的车站</label>
+          <button type="button" id="stationButton" aria-haspopup="dialog" aria-describedby="lcStationMessage">选择所在车站</button><select hidden id="lcStation"></select>
           <div class="lcNote" id="lcStationMessage" role="status"></div>
           <label for="lcTarget">输入目标表号、车次或选择车号</label>
           <div class="lcRow"><input id="lcTarget" placeholder="表号或车次" autocomplete="off" inputmode="numeric" maxlength="4">
@@ -706,10 +735,11 @@ function chaseTargetRows(raw) {
           <label>安全余量（仅限乘车换站）</label>
           <div id="lcMargin"><button>2 分钟</button><button>4 分钟</button><button>6 分钟</button><button>8 分钟</button>
           <select id="lcCustom" aria-label="自定义安全余量"><option value="" disabled>自定义</option></select></div>
+          <label id="smartLine">智能推荐<small>分离站台换向至少留5分钟</small><input id="smartChoice" type="checkbox" role="switch" checked></label>
           <div class="lcActions"><button id="lcRun">开始计算</button><button id="lcClear">清空</button></div>
         </section>
       </div>
-      <details id="labData"><summary>运行图管理　·　V0.2.3</summary></details>`);
+      <details id="labData"><summary>运行图管理　·　V0.2.4</summary></details>`);
     $('labData').append(imports);
     const schedule=document.createElement('div');
     schedule.id='labSchedule';
@@ -730,6 +760,64 @@ function chaseTargetRows(raw) {
     $('lcTarget').onkeydown=e=>{if(e.key==='Enter') runChase();};
     $('lcVehicle').onchange=()=>{ if($('lcVehicle').value) $('lcTarget').value=''; refreshChase(); };
     for(const id of ['lcHour','lcMinute','lcStation']) $(id).onchange=refreshChase;
+const stationUI=id=>document.getElementById(id);
+const panel=stationUI('stationPanel'),origin=stationUI('lcStation'),smartChoice=stationUI('smartChoice');
+try{setClosed(JSON.parse(localStorage.getItem('metro.closed.v1')))}catch{}
+try{smartChoice.checked=localStorage.getItem('metro.smart')!=='false'}catch{}
+function syncOrigin(){stationUI('stationButton').textContent=origin.value||'— 选择所在车站 —'}
+function resetPlan(){
+  hasActiveQuery=false;
+  refreshChase();
+}
+smartChoice.onchange=()=>{
+  resetPlan();
+  try{localStorage.setItem('metro.smart',String(smartChoice.checked))}catch{alert('本次生效，未能保存偏好')}
+};
+let stopDraft;
+function drawStations(edit){
+  stopDraft=new Set(closedStops);
+  const list=stationUI('stopRows'),count=stationUI('stopCount'),hint=stationUI('stopHint');
+  stationUI('stopTitle').textContent=edit?'管理封站':'选择所在车站';
+  stationUI('manageStops').hidden=edit;count.hidden=!edit;
+  stationUI('saveStops').hidden=!edit;
+  stationUI('cancelStops').textContent=edit?'取消':'关闭';
+  stationUI('cancelStops').onclick=()=>edit?drawStations(false):panel.close();
+  const update=()=>count.textContent='已选 '+stopDraft.size+' 站';
+  update();
+  hint.textContent=edit?'勾选表示封站，取消勾选即可恢复。':!stopDraft.size?'当前没有封站。':(stopDraft.size>3?'共 '+stopDraft.size+' 站':[...stopDraft].join('、'))+'封站，列车通过不停车。';
+  list.replaceChildren();
+  for(const option of Array.from(origin.options).slice(1)){
+    const name=option.value,row=document.createElement(edit?'label':'button');
+    row.textContent=name;
+    const tag=document.createElement('small');tag.textContent='已封站';row.append(tag);
+    const paint=()=>{tag.hidden=!stopDraft.has(name);row.classList.toggle('blocked',!tag.hidden);update()};
+    paint();
+    if(edit){
+      const check=document.createElement('input');check.type='checkbox';check.checked=stopDraft.has(name);
+      check.onchange=()=>{if(check.checked)stopDraft.add(name);else stopDraft.delete(name);paint()};
+      row.append(check);
+    }else{
+      row.disabled=passOnly(name);row.classList.toggle('chosen',name===origin.value);
+      row.onclick=()=>{origin.value=name;resetPlan();panel.close()};
+    }
+    list.append(row);
+  }
+  list.scrollTop=0;
+}
+stationUI('stationButton').onclick=()=>{drawStations(false);panel.showModal()};
+stationUI('manageStops').onclick=()=>drawStations(true);
+stationUI('saveStops').onclick=()=>{
+  try{localStorage.setItem('metro.closed.v1',JSON.stringify([...stopDraft]))}catch{stationUI('stopHint').textContent='保存失败，请检查本机存储后重试';return}
+  setClosed([...stopDraft]);resetPlan();drawStations(false);
+};
+window.addEventListener('storage',event=>{
+  if(event.key==='metro.closed.v1'){
+    try{setClosed(JSON.parse(event.newValue))}catch{return}
+    if(panel.open)drawStations(false);
+  }else if(event.key==='metro.smart')smartChoice.checked=event.newValue!=='false';
+  else return;
+  refreshChase();if(chasing)showQueryPage(false);
+});
     $('lcRun').onclick=runChase;
     $('tableInput').placeholder='表号 / 车次';
     $('tableInput').addEventListener('input',()=>setQueryPageMessage());
@@ -783,7 +871,9 @@ function chaseTargetRows(raw) {
     const station=$('lcStation'), previous=station.value;
     station.innerHTML=$('stationSelect').innerHTML;
     station.options[0].text='选择所在车站';
-    station.value=previous;
+    for(const o of station.options)o.disabled=passOnly(o.value);
+    station.value=passOnly(previous)?'':previous;
+    $('stationButton').textContent=station.value||'选择所在车站';
     const select=$('lcVehicle'), v=select.value;
     const time=chaseStart();
     const day=dayData(selectedServiceDate);
@@ -826,7 +916,9 @@ function chaseTargetRows(raw) {
     if (vehicle && validateMapping(map).length) return fail('车号对应关系存在冲突，请检查换表记录');
     const table=formatTable(target.table);
     const rows=[...target.rows].sort((a,b)=>chaseServiceSec(a.a)-chaseServiceSec(b.a));
-    const plan=chaseFindPlan(rows,station,start,safety,chaseJourneys());
+    if(passOnly(station))return chaseNote('lcStationMessage',station+'已封站，请重新选站',true);
+    const smart=$('smartChoice').checked;
+    const plan=chaseFindPlan(rows,station,start,safety,chaseJourneys(),smart);
     const state=chaseVehicleState(rows,start);
     const box=document.createElement('section');
     box.className='lcResult';
@@ -838,13 +930,13 @@ function chaseTargetRows(raw) {
     }
     const direction=r=>r.d==='down'?'下行':'上行';
     line('small',selectedServiceDate+' · '+(mode==='weekday'?'平日':'双休')+' · '+chaseTimeText(start));
-    const meet=plan && compatible && mappingAt(selectedServiceDate,plan.goal.a)[table];
+    const meet=plan && compatible && mappingAt(selectedServiceDate,plan.present?time:plan.goal.a)[table];
     const targetVehicle=plan ? meet : map[table];
     line('h3',table+'号表'+(targetVehicle?' · '+targetVehicle+'车':'')+(raw.length===4 && raw!==String(plan?.goal.c)?' · 查询 '+raw+'次':''));
     if (!compatible) line('p','计划与运行图类型不符，仅显示表号和车次','warn');
     if (plan) {
       const goal=plan.goal, ride=plan.ride;
-      line('h2',dispName(goal.s)+(ride?' 下车':' 原站等候'));
+      line('h2',dispName(goal.s)+(plan.present?' 本站停靠中':ride?' 下车':' 原站等候'));
       const end=chaseRunEnd(rows,goal);
       line('h3',direction(goal)+' '+goal.c+'次'+(end?' · '+end.text:''),end?.depot?'depotEnd':'');
       if (map[table] && meet && meet!==map[table]) line('p',table+'号表由'+map[table]+'车换为'+meet+'车，请认准到站车号。','warn');
@@ -855,12 +947,18 @@ function chaseTargetRows(raw) {
         const rideVehicle=compatible && mappingAt(selectedServiceDate,ride.board.p)[rideTable];
         line('div',chaseTimeText(ride.depart)+'　'+dispName(station)+'乘坐'+direction(ride.board)+ride.journey.train+'次'+(rideVehicle?'（'+rideVehicle+'车）':''));
       }
+      if(plan.present){
+        line('div',chaseTimeText(plan.targetArrival)+'　目标列车进站');
+        line('div',chaseTimeText(chaseServiceSec(goal.p))+'　计划结束停靠');
+        line('p','目标车辆正在本站停靠，无需乘车换站','good');
+      }else{
       line('div',chaseTimeText(plan.ownArrival)+'　'+(ride?'到达':'留在')+dispName(goal.s)+'，前往'+direction(goal)+'站台');
       line('div',chaseTimeText(plan.targetArrival)+'　目标列车进站');
-      line('p',(ride?'提前 ':'原站等候 ')+Math.floor(plan.lead/60)+' 分 '+plan.lead%60+' 秒'+(ride?'，满足 '+safety+' 分钟安全余量':'，无需乘车换站'),'good');
+      line('p',(ride?'提前 ':'原站等候 ')+Math.floor(plan.lead/60)+' 分 '+plan.lead%60+' 秒'+(ride?(plan.platformRule?'，跨站台换向':'')+'，满足 '+plan.minimum+' 分钟安全余量':'，无需乘车换站'),'good');
+      }
     } else {
       line('h2',state.atDepot&&!state.nextOut?'已回库':'暂无可行会合方案');
-      line('p',state.text+'。未找到原站等候方案，也没有满足 '+safety+' 分钟安全余量的换站方案。');
+      line('p',state.text+'。未找到原站等候方案，也没有满足 '+safety+' 分钟安全余量的换站方案。'+(smart&&safety<5?'分离站台换向至少留5分钟。':''));
     }
     $('result').append(box);
     chaseNote('lcMessage',vehicle ? vehicle+' 车 · '+table+' 号表' : '');
@@ -1531,7 +1629,8 @@ function chaseTargetRows(raw) {
       $('lcTarget').value=entry.vehicle?'':entry.raw;
       setMargin(entry.safety,![2,4,6,8].includes(entry.safety));
       refreshChase();
-      $('lcStation').value=entry.station;
+      $('lcStation').value=entry.station;refreshChase();
+      if(passOnly(entry.station))return chaseNote('lcStationMessage',entry.station+'已封站，请重新选站',true);
       if (entry.serviceDate!==selectedServiceDate) return chaseNote('lcMessage','原运营日数据已失效',true);
       if (entry.vehicle) {
         $('lcVehicle').value=entry.vehicle;

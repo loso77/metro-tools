@@ -1,4 +1,4 @@
-const CACHE = 'pr2607-network-fallback-v28-arrow-2850';
+const CACHE = 'pr2607-network-fallback-v29-shared-2851';
 const APP_SHELL = ['./index.html', './manifest.json'];
 const NETWORK_TIMEOUT_MS = 1500;
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
@@ -74,3 +74,4 @@ self.addEventListener('fetch', event => {
 
   event.respondWith(staleWhileRevalidate(request, event));
 });
+
