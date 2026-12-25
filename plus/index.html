@@ -340,7 +340,7 @@ main.wrap{margin-top:28px}.hero{position:relative;overflow:hidden;background:lin
 <section id=output hidden><div class="row"><button class=light id=back type=button>返回查询</button><h2 id=heading></h2></div><p id=summary></p><article id=result aria-live=polite></article></section>
 <article id=line><div class=row><h2><i data-i=line></i>线路站点</h2><small>点击站名选站</small><span class=space></span><button id=prev aria-label="向西" data-i=left></button><button id=next aria-label="向东" data-i=right></button></div><div id=route></div></article>
 </section>
-<button id="offline" style="margin:12px auto 0;height:36px;font-size:14px;color:#516276" type="button">正在准备离线数据…</button><footer><span>地铁工具箱 · 增强版 V3.0.3</span><span id=source></span></footer></main>
+<button id="offline" style="margin:12px auto 0;height:36px;font-size:14px;color:#516276" type="button">正在准备离线数据…</button><footer><span>地铁工具箱 · 增强版 V3.0.4</span><span id=source></span></footer></main>
 <dialog><div class=row><h2 id=title></h2><button id=closeBox aria-label="关闭">✕</button></div><div id=content></div><p role=alert id=warning></p></dialog>
 <script>
 /*! xlsx.js (C) 2013-present SheetJS -- http://sheetjs.com */
@@ -742,9 +742,9 @@ function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys, smar
   if (!chasePassengerStation(station) || !Number.isFinite(start) || !Number.isInteger(safetyMinutes) || safetyMinutes < 1 || safetyMinutes > 30) return null;
   const cutoff=chaseWindow(targetRows,start);
   if(cutoff===null)return null;
-  // A live search needs time to read the result. An explicit departure time
+  // Only exclude departures already due in live searches. An explicit departure time
   // already means the user expects to be ready then, including that second.
-  const ready=start+(immediate?(smart?30:1):0);
+  const ready=start+(immediate?1:0);
   const targetSet=new Set(targetRows);
   const table=targetRows[0] && targetRows[0].t;
   const goals=new Map();
@@ -773,7 +773,7 @@ function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys, smar
     if(!a)return b;
     if(b.targetArrival!==a.targetArrival)return b.targetArrival<a.targetArrival?b:a;
     if(b.stops!==a.stops)return b.stops<a.stops?b:a;
-    if(b.ride.depart!==a.ride.depart)return b.ride.depart>a.ride.depart?b:a;
+    if(b.ride.depart!==a.ride.depart)return b.ride.depart<a.ride.depart?b:a;
     return b.lead>a.lead?b:a;
   }
   function consider(ride,own,arrival,stops){
@@ -798,6 +798,7 @@ function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys, smar
       break;
     }
   }
+  const firstRides=new Map();
   for(const journey of journeys){
     if(table && journey.table && table===journey.table)continue;
     const rows=journey.rows;
@@ -815,11 +816,16 @@ function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys, smar
             arrival+60>=limit||arrival+60>=cutoff||own.d!==board.d||chaseDepot(own.s)||/28G/.test(own.s))break;
         previous=leave;
         if(chaseTrackStation(own.s))stops++;
-        if(chaseRideStop(own))consider(ride,own,arrival,stops);
+        if(chaseRideStop(own)&&goals.has(own.s)){
+          const key=board.d+'|'+own.s, prior=firstRides.get(key);
+          if(!prior||depart<prior.ride.depart||(depart===prior.ride.depart&&arrival<prior.arrival))
+            firstRides.set(key,{ride,own,arrival,stops});
+        }
         if(own.s===board.e)break;
       }
     }
   }
+  for(const item of firstRides.values())consider(item.ride,item.own,item.arrival,item.stops);
   let best=null;
   for(const candidate of feasible.values()){
     if(reference&&candidate.stops>reference.stops)continue;
@@ -961,7 +967,7 @@ function chaseQuery(smart) {
   const { atDepot, nextOut, nextReturn, lastReturn } = state;
 
   hint.style.display = 'none';
-  const timingNote=smart&&!hour?'按当前时间查询，首程乘车至少预留30秒。':'';
+  const timingNote='';
   if (best) {
     const meetStation = dispName(best.goal.s);
     const boardDirection = best.ride ? (best.ride.board.d === 'down' ? '下行' : '上行') : '';
@@ -992,7 +998,7 @@ function chaseQuery(smart) {
       <div class="big-station">${meetStation}<span class="station-action">${best.ride ? '下车' : '原站等候'}</span></div>
       <div class="chase-summary">${state.text}${turnText}。${best.ride?'建议在<strong>'+meetStation+'</strong>下车，'+transfer+'。':'请在本站'+goalDirection+'站台等候。'}${chaseAdvice(best)}</div>
       <div class="chase-timeline">
-        ${best.ride ? '<div class="chase-event"><b>' + chaseTimeText(best.ride.depart) + '　' + dispName(station) + '出发</b><span>乘坐' + boardDirection + '列车（' + best.ride.journey.train + '次）前往' + meetStation + '</span></div>' : ''}
+        ${best.ride ? '<div class="chase-event"><b>' + chaseTimeText(best.ride.depart) + '　' + dispName(station) + '出发</b>' + (!hour && best.ride.depart-start<30?'<span>即将发车，请以现场车门状态为准，错过后请重新计算。</span>':'') + '<span>乘坐' + boardDirection + '列车（' + best.ride.journey.train + '次）前往' + meetStation + '</span></div>' : ''}
         <div class="chase-event"><b>${chaseTimeText(best.ownArrival)}　${best.ride ? '到达' : '留在'}${meetStation}</b><span>${best.ride ? transfer : goalDirection+'站台等候'}</span></div>
         <div class="chase-event"><b>${chaseTimeText(best.targetArrival)}　目标车辆${goalDirection}进站</b><span>${targetRunText}${suffix}</span></div>
       </div>
@@ -1606,7 +1612,7 @@ async function refresh(){
  try{
  if(navigator.onLine)await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
  const ready=async()=>{const a=await navigator.serviceWorker.getRegistration(scope)
- return navigator.serviceWorker.controller?.scriptURL===scope+'sw.js'&&a?.scope===scope&&a.active?.state==='activated'&&await caches.match(scope+'index.html',{cacheName:'metro-plus-303'})}
+ return navigator.serviceWorker.controller?.scriptURL===scope+'sw.js'&&a?.scope===scope&&a.active?.state==='activated'&&await caches.match(scope+'index.html',{cacheName:'metro-plus-304'})}
  for(let i=0;i<60;i++){
  if(await ready()){b.textContent=navigator.onLine?'✓ 离线就绪':'✓ 离线使用中';b.style.color='#14734e';return}
  await new Promise(r=>setTimeout(r,500))
