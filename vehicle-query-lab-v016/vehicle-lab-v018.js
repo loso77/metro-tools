@@ -649,9 +649,9 @@ function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys, smar
   if (!chasePassengerStation(station) || !Number.isFinite(start) || !Number.isInteger(safetyMinutes) || safetyMinutes < 1 || safetyMinutes > 30) return null;
   const cutoff=chaseWindow(targetRows,start);
   if(cutoff===null)return null;
-  // A live search needs time to read the result. An explicit departure time
+  // Only exclude departures already due in live searches. An explicit departure time
   // already means the user expects to be ready then, including that second.
-  const ready=start+(immediate?(smart?30:1):0);
+  const ready=start+(immediate?1:0);
   const targetSet=new Set(targetRows);
   const table=targetRows[0] && targetRows[0].t;
   const goals=new Map();
@@ -680,7 +680,7 @@ function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys, smar
     if(!a)return b;
     if(b.targetArrival!==a.targetArrival)return b.targetArrival<a.targetArrival?b:a;
     if(b.stops!==a.stops)return b.stops<a.stops?b:a;
-    if(b.ride.depart!==a.ride.depart)return b.ride.depart>a.ride.depart?b:a;
+    if(b.ride.depart!==a.ride.depart)return b.ride.depart<a.ride.depart?b:a;
     return b.lead>a.lead?b:a;
   }
   function consider(ride,own,arrival,stops){
@@ -705,6 +705,7 @@ function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys, smar
       break;
     }
   }
+  const firstRides=new Map();
   for(const journey of journeys){
     if(table && journey.table && table===journey.table)continue;
     const rows=journey.rows;
@@ -722,11 +723,16 @@ function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys, smar
             arrival+60>=limit||arrival+60>=cutoff||own.d!==board.d||chaseDepot(own.s)||/28G/.test(own.s))break;
         previous=leave;
         if(chaseTrackStation(own.s))stops++;
-        if(chaseRideStop(own))consider(ride,own,arrival,stops);
+        if(chaseRideStop(own)&&goals.has(own.s)){
+          const key=board.d+'|'+own.s, prior=firstRides.get(key);
+          if(!prior||depart<prior.ride.depart||(depart===prior.ride.depart&&arrival<prior.arrival))
+            firstRides.set(key,{ride,own,arrival,stops});
+        }
         if(own.s===board.e)break;
       }
     }
   }
+  for(const item of firstRides.values())consider(item.ride,item.own,item.arrival,item.stops);
   let best=null;
   for(const candidate of feasible.values()){
     if(reference&&candidate.stops>reference.stops)continue;
@@ -845,11 +851,11 @@ function chaseTargetRows(raw) {
           <label>安全余量（仅限乘车换站）</label>
           <div id="lcMargin"><button>2 分钟</button><button>4 分钟</button><button>6 分钟</button><button>8 分钟</button>
           <select id="lcCustom" aria-label="自定义安全余量"><option value="" disabled>自定义</option></select></div>
-          <label id="smartLine">智能推荐<small>即时预留30秒 · 分离站台换向≥5分</small><input id="smartChoice" type="checkbox" role="switch" checked></label>
+          <label id="smartLine">智能推荐<small>优先首班车 · 分离站台换向≥5分</small><input id="smartChoice" type="checkbox" role="switch" checked></label>
           <div class="lcActions"><button id="lcRun">开始计算</button><button id="lcClear">清空</button></div>
         </section>
       </div>
-      <details id="labData"><summary>运行图管理　·　V0.2.6</summary></details>`);
+      <details id="labData"><summary>运行图管理　·　V0.2.7</summary></details>`);
     $('labData').append(imports);
     const schedule=document.createElement('div');
     schedule.id='labSchedule';
@@ -1057,6 +1063,7 @@ window.addEventListener('storage',event=>{
       if (ride) {
         const rideTable=formatTable(ride.journey.table);
         const rideVehicle=compatible && mappingAt(selectedServiceDate,ride.board.p)[rideTable];
+        if(!hour && ride.depart-start<30)line('p','即将发车，请以现场车门状态为准，错过后请重新计算。');
         line('div',chaseTimeText(ride.depart)+'　'+dispName(station)+'乘坐'+direction(ride.board)+ride.journey.train+'次'+(rideVehicle?'（'+rideVehicle+'车）':''));
       }
       if(plan.present){
@@ -1075,7 +1082,7 @@ window.addEventListener('storage',event=>{
         if(state.lastReturn)line('div',chaseTimeText(chaseServiceSec(state.lastReturn.a))+'　回库（'+state.depot+'）');
       }else if(state.nextReturn){
         line('h2','回库前无法会合');
-        line('p',state.text+'。'+(smart&&!hour?'首程乘车至少预留30秒。':''));
+        line('p',state.text+'。');
         line('div',chaseTimeText(chaseServiceSec(state.nextReturn.a))+'　计划回库（'+dispName(state.nextReturn.s)+'）');
         if(state.nextOut)line('div','下次计划出库 '+chaseTimeText(chaseServiceSec(state.nextOut.p))+'（'+state.nextOut.c+'次）');
       }else{
