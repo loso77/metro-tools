@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>地铁工具箱 · 一号线增强版</title><style>.result-badge {
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="列车查询"><title>地铁工具箱 · 一号线增强版</title><style>.result-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -340,7 +340,7 @@ main.wrap{margin-top:28px}.hero{position:relative;overflow:hidden;background:lin
 <section id=output hidden><div class="row"><button class=light id=back type=button>返回查询</button><h2 id=heading></h2></div><p id=summary></p><article id=result aria-live=polite></article></section>
 <article id=line><div class=row><h2><i data-i=line></i>线路站点</h2><small>点击站名选站</small><span class=space></span><button id=prev aria-label="向西" data-i=left></button><button id=next aria-label="向东" data-i=right></button></div><div id=route></div></article>
 </section>
-<footer><span>地铁工具箱 · 增强版 V3.0.1</span><span id=source></span></footer></main>
+<button id="offline" style="margin:12px auto 0;height:36px;font-size:14px;color:#516276" type="button">正在准备离线数据…</button><footer><span>地铁工具箱 · 增强版 V3.0.2</span><span id=source></span></footer></main>
 <dialog><div class=row><h2 id=title></h2><button id=closeBox aria-label="关闭">✕</button></div><div id=content></div><p role=alert id=warning></p></dialog>
 <script>
 /*! xlsx.js (C) 2013-present SheetJS -- http://sheetjs.com */
@@ -1593,4 +1593,23 @@ history.scrollRestoration='manual'
 history.replaceState(null,'',location.pathname+location.search)
 autoDay();show(0)
 
+</script><script>
+(()=>{
+const b=document.getElementById('offline'), scope=new URL('./',location.href).href
+async function refresh(){
+ b.disabled=true
+ try{
+ if(navigator.onLine)await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
+ const ready=async()=>{const a=await navigator.serviceWorker.getRegistration(scope)
+ return navigator.serviceWorker.controller?.scriptURL===scope+'sw.js'&&a?.scope===scope&&a.active?.state==='activated'&&await caches.match(scope+'index.html',{cacheName:'metro-plus-302'})}
+ for(let i=0;i<60;i++){
+ if(await ready()){b.textContent=navigator.onLine?'✓ 离线就绪':'✓ 离线使用中';b.style.color='#14734e';return}
+ await new Promise(r=>setTimeout(r,500))
+ }
+ throw Error()
+ }catch{b.textContent='离线未就绪 · 联网后点此重试';b.style.color='#b42431'}
+ finally{b.disabled=false}
+}
+b.onclick=refresh;window.addEventListener('online',refresh);window.addEventListener('offline',refresh);refresh()
+})()
 </script></body></html>
