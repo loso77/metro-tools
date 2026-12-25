@@ -340,7 +340,7 @@ main.wrap{margin-top:28px}.hero{position:relative;overflow:hidden;background:lin
 <section id=output hidden><div class="row"><button class=light id=back type=button>返回查询</button><h2 id=heading></h2></div><p id=summary></p><article id=result aria-live=polite></article></section>
 <article id=line><div class=row><h2><i data-i=line></i>线路站点</h2><small>点击站名选站</small><span class=space></span><button id=prev aria-label="向西" data-i=left></button><button id=next aria-label="向东" data-i=right></button></div><div id=route></div></article>
 </section>
-<button id="offline" style="margin:12px auto 0;height:36px;font-size:14px;color:#516276" type="button">正在准备离线数据…</button><footer><span>地铁工具箱 · 增强版 V3.0.2</span><span id=source></span></footer></main>
+<button id="offline" style="margin:12px auto 0;height:36px;font-size:14px;color:#516276" type="button">正在准备离线数据…</button><footer><span>地铁工具箱 · 增强版 V3.0.3</span><span id=source></span></footer></main>
 <dialog><div class=row><h2 id=title></h2><button id=closeBox aria-label="关闭">✕</button></div><div id=content></div><p role=alert id=warning></p></dialog>
 <script>
 /*! xlsx.js (C) 2013-present SheetJS -- http://sheetjs.com */
@@ -1576,7 +1576,12 @@ $('setting').onclick=()=>{if(history.state?.results)history.back();
  modal('运行图与站点','<h3>导入'+(week?'双休日':'平日')+'运行图</h3><p>使用原工具箱格式的 Excel 表，仅本次打开有效。</p><input type=file id=graph accept=".xlsx,.xls"><button id=builtin class=light>恢复内置运行图</button><h3>通过不停车站</h3><p>勾选后保留通过时刻，追车时排除上下车和会合。智能推荐在分离站台换向时至少预留 5 分钟，原站等候无需换乘余量。</p><div class=checks></div><button class=primary id=apply>保存站点设置</button>')
  for(let s of stations){let l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=s;c.checked=Metro.passOnly(s);c.disabled=s===locked;l.append(c,s);sel('.checks').append(l)}
  $('apply').onclick=()=>{save('closed',closedStops=[...document.querySelectorAll('.checks :checked')].map(x=>x.value));updateGraph();dlg.close()}
- $('builtin').onclick=()=>{delete graphs[+week];updateGraph();dlg.close()}
+ $('builtin').onclick=()=>{
+ const mode=week?'双休日':'平日'
+ const note=graphs[+week]?'本次导入的'+mode+'运行图将被移除，之后需要重新导入。':'当前已在使用内置'+mode+'运行图。'
+ if(!window.confirm('确认恢复内置'+mode+'运行图吗？\n\n'+note+'\n另一套运行图和已保存的封站设置不受影响。'))return
+ delete graphs[+week];updateGraph();dlg.close()
+}
  $('graph').onchange=async e=>{try{let g=parseGraph(await e.target.files[0].arrayBuffer());if(!Object.keys(g.grouped).length||g.stats.invalid)throw Error();graphs[+week]=g;updateGraph();dlg.close()}catch{$('warning').textContent='请检查运行图列和时刻格式'}}
 }
 
@@ -1601,7 +1606,7 @@ async function refresh(){
  try{
  if(navigator.onLine)await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
  const ready=async()=>{const a=await navigator.serviceWorker.getRegistration(scope)
- return navigator.serviceWorker.controller?.scriptURL===scope+'sw.js'&&a?.scope===scope&&a.active?.state==='activated'&&await caches.match(scope+'index.html',{cacheName:'metro-plus-302'})}
+ return navigator.serviceWorker.controller?.scriptURL===scope+'sw.js'&&a?.scope===scope&&a.active?.state==='activated'&&await caches.match(scope+'index.html',{cacheName:'metro-plus-303'})}
  for(let i=0;i<60;i++){
  if(await ready()){b.textContent=navigator.onLine?'✓ 离线就绪':'✓ 离线使用中';b.style.color='#14734e';return}
  await new Promise(r=>setTimeout(r,500))
