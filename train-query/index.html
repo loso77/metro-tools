@@ -707,7 +707,7 @@ body:not(.result-page) .chase-note { padding:7px 9px; font-size:10px; }
 body:not(.result-page) .chase-action,
 body:not(.result-page) .chase-clear { min-height:42px; padding:9px 12px; font-size:14px; }
 
-/* V2.8.51 自适应全屏展示：按可用高度逐级调整，不做整页缩放 */
+/* V2.8.53 自适应全屏展示：按可用高度逐级调整，不做整页缩放 */
 body:not(.result-page) {
   height:100vh;
   height:100dvh;
@@ -1140,7 +1140,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         <div class="station-time-cycle-hint">点击选择时间 · 都不选则使用当前时间</div>
       </div>
       <div><span class="chase-label">安全余量（仅限乘车换站）</span><div id="safetyChips" class="safety-chips" role="group" aria-label="安全余量"><button type="button" class="safety-chip active" data-minutes="2">2分钟</button><button type="button" class="safety-chip" data-minutes="4">4分钟</button><button type="button" class="safety-chip" data-minutes="6">6分钟</button><button type="button" class="safety-chip" data-minutes="8">8分钟</button><button type="button" class="safety-chip" data-custom="true">自定义</button></div><select id="safetyCustom" class="safety-custom-select" aria-label="自定义安全余量（分钟）" hidden></select></div>
-      <div class="chase-note"><label id="smartLine">智能推荐 <small style="font-weight:400;color:#506581">分离站台换向至少留5分钟</small><input type="checkbox" role="switch" id="smartChoice" checked></label></div>
+      <div class="chase-note"><label id="smartLine">智能推荐 <small style="font-weight:400;color:#506581">即时预留30秒 · 分离站台换向≥5分</small><input type="checkbox" role="switch" id="smartChoice" checked></label></div>
       <div class="query-page-message" id="chasePageMessage" role="status" aria-live="polite"></div>
       <div class="chase-action-row">
         <button type="button" class="chase-action" onclick="chaseQuery()">开始计算</button>
@@ -1158,7 +1158,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       <div class="import-status" id="importStatus"></div>
       <div id="noDataHint" style="display:none;font-size:12px;color:#e53e3e;margin-bottom:8px;">当前模式暂无运行图，请导入</div>
       <div class="reset-link" onclick="resetCurrent()">清除当前运行图</div>
-      <div class="app-meta-tag" aria-label="列车查询版本 V2.8.51 自适应全屏展示"><strong>🚇 列车查询</strong><span>1号线</span><b>V2.8.51</b></div>
+      <div class="app-meta-tag" aria-label="列车查询版本 V2.8.53 自适应全屏展示"><strong>🚇 列车查询</strong><span>1号线</span><b>V2.8.53</b></div>
     </div>
   </div><!-- /card-left -->
 
@@ -1301,7 +1301,7 @@ function setFeatureMode(nextMode) {
     hint.style.display = 'block';
     hint.innerHTML = nextMode === 'query'
       ? '输入<b>表号</b>(2~3位)或<b>车次</b>(4位)，可查询当前或指定时间的位置<br>也可只选择<b>站点和时间</b>，查询车站到发情况'
-      : '选择所在车站并输入目标<b>表号或车次</b>，计算最快会合车站';
+      : '选择所在车站并输入目标<b>表号或车次</b>，计算会合方案';
   }
   showQueryPage();
 }
@@ -1564,7 +1564,7 @@ function drawStations(edit){
   stationUI('cancelStops').onclick=()=>edit?drawStations(false):panel.close();
   const update=()=>count.textContent='已选 '+stopDraft.size+' 站';
   update();
-  hint.textContent=edit?'勾选表示封站，取消勾选即可恢复。':!stopDraft.size?'当前没有封站。':(stopDraft.size>3?'共 '+stopDraft.size+' 站':[...stopDraft].join('、'))+'封站，列车通过不停车。';
+  hint.textContent=edit?'勾选表示封站。取消后按运行图的停靠记录计算。':!stopDraft.size?'当前没有封站。':(stopDraft.size>3?'共 '+stopDraft.size+' 站':[...stopDraft].join('、'))+'封站，列车通过不停车。';
   list.replaceChildren();
   for(const option of Array.from(origin.options).slice(1)){
     const name=option.value,row=document.createElement(edit?'label':'button');
@@ -1902,85 +1902,194 @@ function chasePassengerStation(name) {
 }
 
 const separatePlatforms=new Set('福寿岭 苹果园 古城 八角游乐园 四惠东 高碑店 传媒大学 双桥 管庄 八里桥 通州北苑 果园 九棵树 梨园 临河里 土桥'.split(' '));
-function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys, smart=true) {
-  if (!chasePassengerStation(station) || !Number.isFinite(start) || !Number.isInteger(safetyMinutes) || safetyMinutes < 1 || safetyMinutes > 30) return null;
-  const targetSet = new Set(targetRows);
-  const goals = new Map();
-  for (const goal of targetRows) {
-    if (!chasePassengerStation(goal.s) || !['up', 'down'].includes(goal.d)) continue;
-    const arrival = chaseServiceSec(goal.a);
-    if(goal.s===station && arrival<=start && start<chaseServiceSec(goal.p)){
-      return {present:true,ride:null,own:{s:station},goal,ownArrival:start,targetArrival:arrival,lead:0};
+function chaseDepot(name) {
+  return isDepot(name) || /车辆段$|^四惠段[一二]$/.test(name);
+}
+// Input is ordered by service time (03:00 to next-day 02:59).
+// A turnback stays in the same outing. A depot return ends it.
+function chaseWindow(rows,start) {
+  let returned=false;
+  for(const r of rows){
+    if(!chaseDepot(r.s))continue;
+    if(r.e===r.s){
+      const at=chaseServiceSec(r.a);
+      if(at>start)return returned?null:at;
+      returned=true;
+    }else if(r.o===r.s){
+      if(chaseServiceSec(r.p)<=start)returned=false;
+      else if(returned)return null;
     }
-    if (!Number.isFinite(arrival) || arrival < start) continue;
-    if (!goals.has(goal.s)) goals.set(goal.s, []);
+  }
+  return returned?null:Infinity;
+}
+// A pass-through can be traversed, but it is not a boarding or meeting opportunity.
+// At an endpoint the timetable may show just a single departure or arrival.
+function chaseThrough(r) {
+  return r.s!==r.o && r.s!==r.e && !!r.o && !!r.e && r.a===r.p;
+}
+function chaseRideStop(r) {
+  return chasePassengerStation(r.s) && !chaseThrough(r) && (r.d==='up'||r.d==='down');
+}
+function chaseTrackStation(s) {
+  return !!s && !/(车辆段|段一|段二|古段|洞口|28G)/.test(s);
+}
+function chaseCanBoard(rows,index) {
+  const board=rows[index];
+  if(!board.o || !board.e || board.p!==board.a)return true;
+  // A single departure at the origin can be valid. A series of zero-dwell
+  // stations before the first stop is not enough evidence of boarding there.
+  let through=0;
+  for(let i=index+1;i<rows.length;i++){
+    const r=rows[i];
+    if(!chaseTrackStation(r.s))continue;
+    if(r.a!==r.p)return true;
+    if(++through>=2)break;
+  }
+  return false;
+}
+function chaseStationIssue(station) {
+  let seen=false;
+  for(const key of Object.keys(DATA||{})){
+    for(const r of DATA[key]){
+      if(r.s!==station)continue;
+      seen=true;
+      if(chaseRideStop(r))return '';
+    }
+  }
+  return seen?station+'在当前运行图中只有通过记录，请选择其他站或导入有停靠的运行图。':
+    '当前运行图没有'+station+'的记录，请选择其他站或切换运行图。';
+}
+function chaseDuration(sec){
+  const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;
+  return (h?h+'小时':'')+(m?m+'分':'')+(s||(!h&&!m)?s+'秒':'');
+}
+function chaseAdvice(p) {
+  if(!p || p.present)return '';
+  if(p.skipped){
+    const x=p.skipped;
+    return x.station+'换向最多有'+chaseDuration(x.lead)+'，不足5分钟。';
+  }
+  if(p.saving!=null){
+    if(!p.ride)return '到'+p.alternative+'只早'+chaseDuration(p.saving)+'会合，建议留在本站。';
+    return '比在本站等到 '+chaseTimeText(p.localTime)+' 早 '+chaseDuration(p.saving)+' 会合。';
+  }
+  if(p.shortWait)return '目标车将在 8 分钟内到站，无需换站。';
+  if(p.avoidDetour)return '换站需绕远，建议留在本站。';
+  return '';
+}
+function chaseFindPlan(targetRows, station, start, safetyMinutes, journeys, smart=true, immediate=false) {
+  if (!chasePassengerStation(station) || !Number.isFinite(start) || !Number.isInteger(safetyMinutes) || safetyMinutes < 1 || safetyMinutes > 30) return null;
+  const cutoff=chaseWindow(targetRows,start);
+  if(cutoff===null)return null;
+  // A live search needs time to read the result. An explicit departure time
+  // already means the user expects to be ready then, including that second.
+  const ready=start+(immediate?(smart?30:1):0);
+  const targetSet=new Set(targetRows);
+  const table=targetRows[0] && targetRows[0].t;
+  const goals=new Map();
+  // A direct ride cannot improve on the first valid visit at the origin.
+  let local=null;
+  for(const goal of targetRows){
+    const arrival=chaseServiceSec(goal.a),leave=chaseServiceSec(goal.p);
+    if(arrival>=cutoff)break;
+    if(!chaseRideStop(goal)||!Number.isFinite(arrival)||!Number.isFinite(leave)||leave<arrival)continue;
+    if(goal.s===station && arrival<=start && start<leave)
+      return {present:true,ride:null,own:{s:station},goal,ownArrival:start,targetArrival:arrival,lead:0};
+    if(arrival<start)continue;
+    if(goal.s===station){local=goal;break}
+    if(!goals.has(goal.s))goals.set(goal.s,[]);
     goals.get(goal.s).push(goal);
   }
-  const local=(goals.get(station)||[]).reduce((earliest,r)=>
-    !earliest || chaseServiceSec(r.a)<chaseServiceSec(earliest.a)?r:earliest,null);
   const limit=local?chaseServiceSec(local.a):Infinity;
   const waiting=local?{ride:null,own:{s:station},goal:local,ownArrival:start,targetArrival:limit,lead:limit-start}:null;
-  if(smart && waiting && waiting.lead<=480)return waiting;
-  let fastest=null, baseline=null;
-  const safe=[];
-  function earlier(a,b){
-    if(!a || b.targetArrival<a.targetArrival)return b;
-    if(b.targetArrival>a.targetArrival)return a;
+  if(smart&&waiting&&waiting.lead<=480)return {...waiting,shortWait:true};
+  if(!goals.size)return waiting;
+  // Keep the best choice per stop count. The one-minute reference prevents
+  // a larger transfer margin from forcing a longer ride instead of waiting.
+  let reference=null,skipped=null;
+  const feasible=new Map();
+  function better(a,b){
+    if(!a)return b;
+    if(b.targetArrival!==a.targetArrival)return b.targetArrival<a.targetArrival?b:a;
     if(b.stops!==a.stops)return b.stops<a.stops?b:a;
+    if(b.ride.depart!==a.ride.depart)return b.ride.depart>a.ride.depart?b:a;
     return b.lead>a.lead?b:a;
   }
-  function consider(ride,own,ownArrival,stops){
-    for(const goal of goals.get(own.s)||[]){
-      const targetArrival=chaseServiceSec(goal.a),lead=targetArrival-ownArrival;
-      if(targetArrival>=limit || lead<60)continue;
-      const option={ride,own,goal,ownArrival,targetArrival,lead,stops};
-      // Compare against the shortest selectable margin, never recommend an unsafe ride.
-      baseline=earlier(baseline,option);
-      const reverse=own.d!==goal.d;
-      option.platformRule=smart && reverse && separatePlatforms.has(own.s);
-      option.minimum=option.platformRule?Math.max(5,safetyMinutes):safetyMinutes;
-      if(lead<option.minimum*60)continue;
-      safe.push(option);
-
+  function consider(ride,own,arrival,stops){
+    const visits=goals.get(own.s);
+    if(!visits)return;
+    for(const goal of visits){
+      const targetArrival=chaseServiceSec(goal.a),lead=targetArrival-arrival;
+      if(lead<60)continue;
+      const platformRule=smart && own.d!==goal.d && separatePlatforms.has(own.s);
+      const minimum=platformRule?Math.max(5,safetyMinutes):safetyMinutes;
+      const choice={ride,own,goal,ownArrival:arrival,targetArrival,lead,stops,minimum,platformRule};
+      if(waiting)reference=better(reference,choice);
+      if(lead<minimum*60){
+        // Only explain a skipped station when the user's own margin would fit.
+        if(platformRule && lead>=safetyMinutes*60 && (!skipped || targetArrival<skipped.time ||
+           (targetArrival===skipped.time && lead>skipped.lead))){
+          skipped={station:goal.s,lead,time:targetArrival,stops};
+        }
+        continue;
+      }
+      feasible.set(stops,better(feasible.get(stops),choice));
+      break;
     }
   }
-  for (const journey of journeys) {
-    for (let idx = 0; idx < journey.rows.length - 1; idx++) {
-      const board = journey.rows[idx];
-      if (board.s !== station || targetSet.has(board) || !['up', 'down'].includes(board.d)) continue;
-      const depart = chaseServiceSec(board.p);
-      if (!Number.isFinite(depart) || depart < start || depart >= limit) continue;
-      const ride = { journey, idx, board, depart };
-      let stops=0, previousDeparture = depart;
-      for (const own of journey.rows.slice(idx + 1)) {
-        const arrival = chaseServiceSec(own.a);
-        const departure = chaseServiceSec(own.p);
-        // Never construct a ride across backwards or invalid timetable records.
-        if (!Number.isFinite(arrival) || !Number.isFinite(departure) || arrival < previousDeparture || departure < arrival) break;
-        previousDeparture = departure;
-        if (isDepot(own.s) || /28G/.test(own.s)) break;
-        if (!chasePassengerStation(own.s)) continue;
-        consider(ride, own, arrival, ++stops);
+  for(const journey of journeys){
+    if(table && journey.table && table===journey.table)continue;
+    const rows=journey.rows;
+    for(let idx=0;idx<rows.length-1;idx++){
+      const board=rows[idx];
+      if(board.s!==station||targetSet.has(board)||!chaseRideStop(board)||board.s===board.e)continue;
+      const depart=chaseServiceSec(board.p);
+      if(!Number.isFinite(depart)||depart<ready||depart>=limit||depart>=cutoff||depart<chaseServiceSec(board.a))continue;
+      if(!chaseCanBoard(rows,idx))continue;
+      const ride={journey,idx,board,depart};
+      let stops=0,previous=depart;
+      for(let i=idx+1;i<rows.length;i++){
+        const own=rows[i],arrival=chaseServiceSec(own.a),leave=chaseServiceSec(own.p);
+        if(!Number.isFinite(arrival)||!Number.isFinite(leave)||arrival<previous||leave<arrival ||
+            arrival+60>=limit||arrival+60>=cutoff||own.d!==board.d||chaseDepot(own.s)||/28G/.test(own.s))break;
+        previous=leave;
+        if(chaseTrackStation(own.s))stops++;
+        if(chaseRideStop(own))consider(ride,own,arrival,stops);
+        if(own.s===board.e)break;
       }
     }
   }
-  // When waiting is possible, raising the margin must not force a longer trip.
-  const maxStops=waiting && baseline ? baseline.stops : Infinity;
-  for(const option of safe)if(option.stops<=maxStops)fastest=earlier(fastest,option);
-  if(!fastest)return waiting;
-  return fastest;
+  let best=null;
+  for(const candidate of feasible.values()){
+    if(reference&&candidate.stops>reference.stops)continue;
+    best=better(best,candidate);
+  }
+  if(skipped && reference && skipped.stops>reference.stops)skipped=null;
+  if(!best){
+    if(waiting && skipped)waiting.skipped=skipped;
+    if(waiting&&feasible.size)waiting.avoidDetour=true;
+    return waiting;
+  }
+  if(waiting){
+    const saving=limit-best.targetArrival;
+    if(smart&&saving<120)return {...waiting,saving,alternative:best.goal.s};
+    best.saving=saving;
+    best.localTime=limit;
+  }
+  if(skipped && skipped.time<best.targetArrival)best.skipped=skipped;
+  return best;
 }
 
 function chaseVehicleState(targetRows, start) {
   const previous = [...targetRows].reverse().find(r => chaseServiceSec(r.a) <= start) || null;
   const next = targetRows.find(r => chaseServiceSec(r.a) > start) || null;
-  const lastReturn = [...targetRows].reverse().find(r => isDepot(r.s) && r.e === r.s && chaseServiceSec(r.a) <= start) || null;
-  const nextOut = targetRows.find(r => isDepot(r.s) && r.o === r.s && chaseServiceSec(r.p) > start) || null;
-  const nextReturn = targetRows.find(r => isDepot(r.s) && r.e === r.s && chaseServiceSec(r.a) > start) || null;
+  const lastReturn = [...targetRows].reverse().find(r => chaseDepot(r.s) && r.e === r.s && chaseServiceSec(r.a) <= start) || null;
+  const nextOut = targetRows.find(r => chaseDepot(r.s) && r.o === r.s && chaseServiceSec(r.p) > start) || null;
+  const nextReturn = targetRows.find(r => chaseDepot(r.s) && r.e === r.s && chaseServiceSec(r.a) > start) || null;
   const events = [];
   for (const row of targetRows) {
-    if (isDepot(row.s) && row.e === row.s && chaseServiceSec(row.a) <= start) events.push({ time:chaseServiceSec(row.a), kind:'in', row });
-    if (isDepot(row.s) && row.o === row.s && chaseServiceSec(row.p) <= start) events.push({ time:chaseServiceSec(row.p), kind:'out', row });
+    if (chaseDepot(row.s) && row.e === row.s && chaseServiceSec(row.a) <= start) events.push({ time:chaseServiceSec(row.a), kind:'in', row });
+    if (chaseDepot(row.s) && row.o === row.s && chaseServiceSec(row.p) <= start) events.push({ time:chaseServiceSec(row.p), kind:'out', row });
   }
   events.sort((a, b) => a.time - b.time || (a.kind === b.kind ? 0 : a.kind === 'out' ? 1 : -1));
   const latest = events[events.length - 1];
@@ -1992,9 +2101,10 @@ function chaseVehicleState(targetRows, start) {
   if (atDepot) text = '目标车辆位于' + depot + (nextOut ? '，计划' + chaseTimeText(chaseServiceSec(nextOut.p)) + '出库' : '，今日无后续出库记录');
   else if (!previous) text = '目标车辆尚未开始运行图中的首个车次';
   else if (passOnly(previous.s) && start <= chaseServiceSec(previous.p)) text = '目标车辆通过'+previous.s+'（封站不停）' + run;
+  else if (chaseThrough(previous) && start===chaseServiceSec(previous.a)) text='目标车辆通过'+dispName(previous.s)+run;
   else if (start < chaseServiceSec(previous.p)) text = '目标车辆停靠' + direction + dispName(previous.s) + run;
   else if (next && String(previous.c) === String(next.c) && previous.d === next.d) text = '目标车辆正从' + direction + dispName(previous.s) + '驶向' + dispName(next.s) + run;
-  else if (next && !isDepot(next.s) && (next.o === previous.s || next.s === previous.s)) text = '目标车辆在' + dispName(previous.s) + '等待接续车次' + (previous.d !== next.d ? '（折返）' : '');
+  else if (next && !chaseDepot(next.s) && (next.o === previous.s || next.s === previous.s)) text = '目标车辆在' + dispName(previous.s) + '等待接续车次' + (previous.d !== next.d ? '（折返）' : '');
   else if (next) text = '目标车辆已驶出' + direction + dispName(previous.s) + run + '，等待后续运行记录';
   else text = '目标车辆已结束运行图中的已知运行记录';
   return { previous, next, lastReturn, nextOut, nextReturn, atDepot, depot, text };
@@ -2083,17 +2193,21 @@ function chaseQuery() {
   if (!target) return fail('未找到“' + raw + '”对应的表号或车次');
   if (target.error) return fail(target.error);
   if (!target.rows.length) return fail('目标表号暂无运行记录');
+  const issue=chaseStationIssue(station);
+  if(issue)return fail(issue);
   const targetRows = [...target.rows].sort((a, b) => chaseServiceSec(a.a) - chaseServiceSec(b.a));
-  const best = chaseFindPlan(targetRows, station, start, safetyMinutes, chaseJourneys(), smart);
+  const best = chaseFindPlan(targetRows, station, start, safetyMinutes, chaseJourneys(), smart, !hour);
   const state = chaseVehicleState(targetRows, start);
   const { atDepot, nextOut, nextReturn, lastReturn } = state;
 
   hint.style.display = 'none';
+  const timingNote=smart&&!hour?'按当前时间查询，首程乘车至少预留30秒。':'';
   if (best) {
     const meetStation = dispName(best.goal.s);
     const boardDirection = best.ride ? (best.ride.board.d === 'down' ? '下行' : '上行') : '';
     const goalDirection = best.goal.d === 'down' ? '下行' : '上行';
     const turnText = chaseTurnText(targetRows, start, best.targetArrival);
+    const transfer=best.ride && best.own.d===best.goal.d?'同方向候车':best.platformRule?'换到'+goalDirection+'站台':'前往'+goalDirection+'站台';
     const end = chaseRunEnd(targetRows, best.goal);
     const endText = end ? end.text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;') : '';
     const suffix = !end ? '' : ' · ' + (end.depot ? '<strong class="chase-depot">'+endText+'</strong>' : endText);
@@ -2118,13 +2232,13 @@ function chaseQuery() {
       <div class="divider"></div>
       <div class="result-meta-row"><div class="query-tag">${target.label}</div><div class="result-badge badge-stopping">● ${best.ride ? (smart?'推荐直达方案':'最快直达方案') : '原站等候方案'}</div></div>
       <div class="big-station">${meetStation}<span class="station-action">${best.ride ? '下车' : '原站等候'}</span></div>
-      <div class="chase-summary">${state.text}${turnText}。${best.ride ? '建议前往<strong>' + meetStation + '</strong>与之会合，到站后前往' : '建议留在本站，前往'}${goalDirection}站台等待目标车辆。</div>
+      <div class="chase-summary">${state.text}${turnText}。${best.ride?'建议在<strong>'+meetStation+'</strong>下车，'+transfer+'。':'请在本站'+goalDirection+'站台等候。'}${chaseAdvice(best)}</div>
       <div class="chase-timeline">
         ${best.ride ? '<div class="chase-event"><b>' + chaseTimeText(best.ride.depart) + '　' + dispName(station) + '出发</b><span>乘坐' + boardDirection + '列车（' + best.ride.journey.train + '次）前往' + meetStation + '</span></div>' : ''}
-        <div class="chase-event"><b>${chaseTimeText(best.ownArrival)}　${best.ride ? '到达' : '留在'}${meetStation}</b><span>${best.ride ? '下车并' : ''}前往${goalDirection}站台</span></div>
+        <div class="chase-event"><b>${chaseTimeText(best.ownArrival)}　${best.ride ? '到达' : '留在'}${meetStation}</b><span>${best.ride ? transfer : goalDirection+'站台等候'}</span></div>
         <div class="chase-event"><b>${chaseTimeText(best.targetArrival)}　目标车辆${goalDirection}进站</b><span>${targetRunText}${suffix}</span></div>
       </div>
-      <div class="chase-margin">${best.ride ? '提前' : '原站等候'}${Math.floor(best.lead / 60)}分${best.lead % 60}秒${best.ride ? '到达，'+(best.platformRule?'跨站台换向，':'')+'满足'+best.minimum+'分钟安全余量' : '，无需乘车换站'}</div>`;
+      <div class="chase-margin">${best.ride ? '提前' : '原站等候'}${chaseDuration(best.lead)}${best.ride ? '到达，'+(best.platformRule?'跨站台换向，':'')+'满足'+best.minimum+'分钟安全余量' : '，无需乘车换站'}</div>`;
   } else if (atDepot) {
     const depot = state.depot;
     result.innerHTML = `
@@ -2133,8 +2247,18 @@ function chaseQuery() {
       <div class="big-station">${depot}</div>
       <div class="time-info">
         ${lastReturn ? '<div class="time-row"><span>回库时刻</span><span class="time-val">' + chaseTimeText(chaseServiceSec(lastReturn.a)) + '</span></div>' : ''}
-        <div class="time-row"><span>当前状态</span><span class="time-val">${nextOut ? '等待出库' : '已回库，无后续出库记录'}</span></div>
+        <div class="time-row"><span>当前状态</span><span class="time-val">${nextOut ? (lastReturn?'已回库，等待下次出库':'等待出库') : '已回库，无后续出库记录'}</span></div>
         ${nextOut ? '<div class="time-row"><span>计划出库</span><span class="time-val">' + chaseTimeText(chaseServiceSec(nextOut.p)) + '</span></div>' : ''}
+      </div>`;
+  } else if (nextReturn) {
+    result.innerHTML=`
+      <div class="divider"></div>
+      <div class="result-meta-row"><div class="query-tag">${target.label}</div><div class="result-badge badge-depot">回库提示</div></div>
+      <div class="big-station">回库前无法会合</div>
+      <div class="chase-summary">${state.text}。按当前条件，回库前没有可行的会合方案。${timingNote}</div>
+      <div class="chase-timeline">
+        <div class="chase-event"><b>${chaseTimeText(chaseServiceSec(nextReturn.a))}　计划回库</b><span>${dispName(nextReturn.s)} · ${nextReturn.c}次</span></div>
+        ${nextOut?'<div class="chase-event"><b>'+chaseTimeText(chaseServiceSec(nextOut.p))+'　下次计划出库</b><span>'+dispName(nextOut.s)+' · '+nextOut.c+'次</span></div>':''}
       </div>`;
   } else {
     result.innerHTML = `
@@ -2259,7 +2383,7 @@ function clearChase() {
   if (res) res.innerHTML = '';
   if (hint) {
     hint.style.display = 'block';
-    hint.innerHTML = '选择所在车站并输入目标<b>表号或车次</b>，计算最快会合车站';
+    hint.innerHTML = '选择所在车站并输入目标<b>表号或车次</b>，计算会合方案';
   }
   if (target) target.blur();
   setQueryPageMessage();
