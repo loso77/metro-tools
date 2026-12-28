@@ -323,7 +323,15 @@ main.wrap{margin-top:28px}.hero{position:relative;overflow:hidden;background:lin
 @media(max-width:375px){.hero{background-position:center,right -92px bottom}.switch button{padding:0 5px}.tag{font-size:12px}h1{font-size:24px}}
 [hidden]{display:none!important}nav button{flex:1}#output{max-width:760px;margin:auto}#output .row{justify-content:start;gap:22px}#back{background:white;color:var(--red)}#summary{margin:14px 0}#result{margin:0;animation:enter .2s ease-out}#result .chase-event b{display:block}@keyframes enter{from{transform:translateX(18px);opacity:.4}}@media(prefers-reduced-motion:reduce){#result{animation:none}}@media(max-width:840px){nav button{justify-content:center;font-size:16px}nav svg{display:block}}
 </style>
-<body><header><div class="wrap"><strong><i data-i="train"></i>地铁工具箱</strong><nav></nav><time></time><button id="setting" aria-label="设置" data-i="settings"></button></div></header>
+<style>
+@media(max-width:700px) and (orientation:portrait){
+ #options{min-height:98px;align-content:space-between}
+ #options>span{width:100%;font-weight:600}
+ #options>div{order:1;width:100%}
+ #options>label{order:2;margin:0;width:100%;flex-direction:row-reverse;justify-content:space-between;min-height:30px}
+ #options:not(:has(input)){align-content:center;row-gap:10px}
+}
+</style><body><header><div class="wrap"><strong><i data-i="train"></i>地铁工具箱</strong><nav></nav><time></time><button id="setting" aria-label="设置" data-i="settings"></button></div></header>
 <main class="wrap">
 <section class="hero"><div class="tag">1号线 · 八通线</div><h1></h1></section>
 <section id="search">
@@ -340,7 +348,7 @@ main.wrap{margin-top:28px}.hero{position:relative;overflow:hidden;background:lin
 <section id=output hidden><div class="row"><button class=light id=back type=button>返回查询</button><h2 id=heading></h2></div><p id=summary></p><article id=result aria-live=polite></article></section>
 <article id=line><div class=row><h2><i data-i=line></i>线路站点</h2><small>点击站名选站</small><span class=space></span><button id=prev aria-label="向西" data-i=left></button><button id=next aria-label="向东" data-i=right></button></div><div id=route></div></article>
 </section>
-<button id="offline" style="margin:12px auto 0;height:36px;font-size:14px;color:#516276" type="button">正在准备离线数据…</button><footer><span>地铁工具箱 · 增强版 V3.0.4</span><span id=source></span></footer></main>
+<button id="offline" style="margin:12px auto 0;height:36px;font-size:14px;color:#516276" type="button">正在准备离线数据…</button><footer><span>地铁工具箱 · 增强版 V3.0.5</span><span id=source></span></footer></main>
 <dialog><div class=row><h2 id=title></h2><button id=closeBox aria-label="关闭">✕</button></div><div id=content></div><p role=alert id=warning></p></dialog>
 <script>
 /*! xlsx.js (C) 2013-present SheetJS -- http://sheetjs.com */
@@ -1515,7 +1523,7 @@ function beijing(){return new Date(new Date().toLocaleString('en-US',{timeZone:'
 const paths={train:'M5 18l-3 4m17-4 3 4M6 21h12M4 6q0-4 8-4t8 4v9q0 3-3 3H7q-3 0-3-3zM4 6h16M4 12h16M8 15h.4m7.2 0h.4',target:'M21 12a9 9 0 1 1-9-9M12 12L22 2m-5 0v5h5M16 12a4 4 0 1 1-4-4',group:'M3 7h18v12H3zM7 7v12m10-12v12M3 12h18M5 19v2m14-2v2M9 4h6',check:'M9 5H5v17h14V5h-4M9 3h6v4H9zM8 14l3 3 5-6',settings:'M10 2h4l1 3 2 1 3-.4 2 3.5-2 2v2l2 2-2 3.5-3-.5-2 1-1 3h-4l-1-3-2-1-3 .5-2-3.5 2-2v-2l-2-2 2-3.5L7 6l2-1zM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',date:'M3 5h18v16H3zM7 3v5m10-5v5M3 11h18',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',pin:'M20 10q0 5-8 12-8-7-8-12a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',hash:'M10 3L6 21M18 3l-4 18M4 9h17M3 15h17',clear:'M4 9a9 9 0 1 1 0 7M4 3v6h6',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',line:'M7 6h10a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h10M7 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M21 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7'}
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=icon(e.dataset.i))
-const namesUI=['列车查询','追车模式'],dlg=sel('dialog'),day=()=>Metro.getServiceDayInfo().key,locked='八角游乐园'
+const namesUI=['查询模式','追车模式'],dlg=sel('dialog'),day=()=>Metro.getServiceDayInfo().key,locked='八角游乐园'
 let page=0,week=false,live=true,margin=2,smart=read('smart',true),closedStops=[...new Set([locked,...read('closed',[])])],stations,graphs={}
 function modal(name,html){$('title').textContent=name;$('content').innerHTML=html;$('warning').textContent='';dlg.showModal()}
 $('closeBox').onclick=()=>dlg.close()
@@ -1549,14 +1557,16 @@ function options(custom=false){
  if(!page){el.innerHTML='<span>常用车站</span><div style="display:flex;gap:5px"></div>'
  for(let s of ['古城','八宝山','复兴门','四惠','土桥']){let b=document.createElement('button');b.type='button';b.textContent=s;b.onclick=()=>choose(s);el.lastChild.append(b)}
  }else{
- el.innerHTML='<span>安全余量</span><div style="display:flex;gap:5px"></div><label><input type=checkbox id=smart>智能推荐</label>'
+ el.innerHTML='<span>安全余量（仅限乘车换站）</span><div style="display:flex;gap:5px"></div><label><input type=checkbox id=smart>智能推荐</label>'
  $('smart').checked=smart;$('smart').onchange=e=>{save('smart',smart=e.target.checked);reset()}
  for(let n of [2,4,6,8]){let b=document.createElement('button');b.type='button';b.textContent=n+'分钟';b.className=!custom&&margin===n?'active':'';b.onclick=()=>{margin=n;options();reset()};el.children[1].append(b)}
  let a=document.createElement('select');a.setAttribute('aria-label','自定义分钟');a.add(new Option('自定义',''));a.options[0].disabled=true;for(let i=1;i<=30;i++)a.add(new Option(i+'分钟',i));a.value=custom?margin:'';a.className=custom?'active':'';a.onchange=()=>{margin=+a.value;options(true);reset()};el.children[1].append(a)
  }}
 function show(i){if(history.state?.results)history.back();page=i;sel('h1').textContent=namesUI[i];[...sel('nav').children].forEach((b,j)=>b.classList.toggle('active',i===j))
 
- $('timeLabel').textContent=i?'上车时间':'查询时间';$('numberLabel').textContent=i?'目标表号或车次':'表号或车次';$('stationLabel').textContent=i?'我所在的车站':'查询车站'
+ const fields=sel('.fields'),number=$('numberLabel').parentElement,station=$('stationLabel').parentElement,time=$('timeLabel').parentElement
+ fields.append(i?station:number,i?number:station,time)
+ $('timeLabel').textContent=i?'最早出发时间':'指定查询时间';$('numberLabel').textContent=i?'目标表号或车次':'表号或车次';$('stationLabel').textContent=i?'我所在的车站':'到站站点（可选）'
  $('submit').innerHTML=icon(i?'target':'search')+(i?'计算会合站':'查询列车')
  updateGraph();options(![2,4,6,8].includes(margin))}
 namesUI.forEach((s,i)=>{let b=document.createElement('button');b.innerHTML=icon(['train','target'][i])+s;b.onclick=()=>show(i);sel('nav').append(b)})
@@ -1612,7 +1622,7 @@ async function refresh(){
  try{
  if(navigator.onLine)await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
  const ready=async()=>{const a=await navigator.serviceWorker.getRegistration(scope)
- return navigator.serviceWorker.controller?.scriptURL===scope+'sw.js'&&a?.scope===scope&&a.active?.state==='activated'&&await caches.match(scope+'index.html',{cacheName:'metro-plus-304'})}
+ return navigator.serviceWorker.controller?.scriptURL===scope+'sw.js'&&a?.scope===scope&&a.active?.state==='activated'&&await caches.match(scope+'index.html',{cacheName:'metro-plus-305'})}
  for(let i=0;i<60;i++){
  if(await ready()){b.textContent=navigator.onLine?'✓ 离线就绪':'✓ 离线使用中';b.style.color='#14734e';return}
  await new Promise(r=>setTimeout(r,500))
