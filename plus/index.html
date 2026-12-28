@@ -663,8 +663,8 @@ function chaseJourneys() {
 }
 
 // Temporary passenger closure. Keep all timing points in both timetables.
-let closed=new Set(['八角游乐园'])
-function setClosed(list){closed=new Set(Array.isArray(list)?list:['八角游乐园'])}
+let closed=new Set(['八角游乐园','福寿岭'])
+function setClosed(list){closed=new Set(Array.isArray(list)?list:['八角游乐园','福寿岭'])}
 function passOnly(name){return closed.has(String(name||'').trim())}
 function chasePassengerStation(name) {
   return !!name && !passOnly(name) && !/(车辆段|段一|段二|古段|洞口|28G)/.test(name);
@@ -1523,8 +1523,8 @@ function beijing(){return new Date(new Date().toLocaleString('en-US',{timeZone:'
 const paths={train:'M5 18l-3 4m17-4 3 4M6 21h12M4 6q0-4 8-4t8 4v9q0 3-3 3H7q-3 0-3-3zM4 6h16M4 12h16M8 15h.4m7.2 0h.4',target:'M21 12a9 9 0 1 1-9-9M12 12L22 2m-5 0v5h5M16 12a4 4 0 1 1-4-4',group:'M3 7h18v12H3zM7 7v12m10-12v12M3 12h18M5 19v2m14-2v2M9 4h6',check:'M9 5H5v17h14V5h-4M9 3h6v4H9zM8 14l3 3 5-6',settings:'M10 2h4l1 3 2 1 3-.4 2 3.5-2 2v2l2 2-2 3.5-3-.5-2 1-1 3h-4l-1-3-2-1-3 .5-2-3.5 2-2v-2l-2-2 2-3.5L7 6l2-1zM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',date:'M3 5h18v16H3zM7 3v5m10-5v5M3 11h18',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',pin:'M20 10q0 5-8 12-8-7-8-12a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',hash:'M10 3L6 21M18 3l-4 18M4 9h17M3 15h17',clear:'M4 9a9 9 0 1 1 0 7M4 3v6h6',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',line:'M7 6h10a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h10M7 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M21 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7'}
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=icon(e.dataset.i))
-const namesUI=['查询模式','追车模式'],dlg=sel('dialog'),day=()=>Metro.getServiceDayInfo().key,locked='八角游乐园'
-let page=0,week=false,live=true,margin=2,smart=read('smart',true),closedStops=[...new Set([locked,...read('closed',[])])],stations,graphs={}
+const namesUI=['查询模式','追车模式'],dlg=sel('dialog'),day=()=>Metro.getServiceDayInfo().key,defaultClosed=['八角游乐园','福寿岭']
+let page=0,week=false,live=true,margin=2,smart=read('smart',true),closedStops=read('closedManual', [...new Set([...defaultClosed,...read('closed',[])])]),stations,graphs={}
 function modal(name,html){$('title').textContent=name;$('content').innerHTML=html;$('warning').textContent='';dlg.showModal()}
 $('closeBox').onclick=()=>dlg.close()
 function tick(){let t=Metro.nowStr();sel('time').textContent=t;if(live)$('at').value=t.slice(0,5)}
@@ -1590,8 +1590,8 @@ function prepareTableQuery(n){
 function queryLinkedTable(n){prepareTableQuery(n)}
 $('setting').onclick=()=>{if(history.state?.results)history.back();
  modal('运行图与站点','<h3>导入'+(week?'双休日':'平日')+'运行图</h3><p>使用原工具箱格式的 Excel 表，仅本次打开有效。</p><input type=file id=graph accept=".xlsx,.xls"><button id=builtin class=light>恢复内置运行图</button><h3>通过不停车站</h3><p>勾选后保留通过时刻，追车时排除上下车和会合。智能推荐在分离站台换向时至少预留 5 分钟，原站等候无需换乘余量。</p><div class=checks></div><button class=primary id=apply>保存站点设置</button>')
- for(let s of stations){let l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=s;c.checked=Metro.passOnly(s);c.disabled=s===locked;l.append(c,s);sel('.checks').append(l)}
- $('apply').onclick=()=>{save('closed',closedStops=[...document.querySelectorAll('.checks :checked')].map(x=>x.value));updateGraph();dlg.close()}
+ for(let s of stations){let l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=s;c.checked=Metro.passOnly(s);l.append(c,s);sel('.checks').append(l)}
+ $('apply').onclick=()=>{save('closedManual',closedStops=[...document.querySelectorAll('.checks :checked')].map(x=>x.value));updateGraph();dlg.close()}
  $('builtin').onclick=()=>{
  const mode=week?'双休日':'平日'
  const note=graphs[+week]?'本次导入的'+mode+'运行图将被移除，之后需要重新导入。':'当前已在使用内置'+mode+'运行图。'
@@ -1622,7 +1622,7 @@ async function refresh(){
  try{
  if(navigator.onLine)await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
  const ready=async()=>{const a=await navigator.serviceWorker.getRegistration(scope)
- return navigator.serviceWorker.controller?.scriptURL===scope+'sw.js'&&a?.scope===scope&&a.active?.state==='activated'&&await caches.match(scope+'index.html',{cacheName:'metro-plus-305'})}
+ return navigator.serviceWorker.controller?.scriptURL===scope+'sw.js'&&a?.scope===scope&&a.active?.state==='activated'&&await caches.match(scope+'index.html',{cacheName:'metro-plus-305-stops'})}
  for(let i=0;i<60;i++){
  if(await ready()){b.textContent=navigator.onLine?'✓ 离线就绪':'✓ 离线使用中';b.style.color='#14734e';return}
  await new Promise(r=>setTimeout(r,500))
