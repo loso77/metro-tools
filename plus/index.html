@@ -311,7 +311,7 @@
 }
 
 /* 竖屏默认：左右容器正常堆叠，不影响原布局 */
-</style><style>*{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#1e2636;font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;--red:#c92332;--line:#e0e3ea;--gray:#647083}button,input,select,textarea{font:inherit;color:inherit;min-width:0;background:white;border:1px solid var(--line);border-radius:9px;padding:0 14px;height:46px}button,i,strong,nav,.row,.actions,.options,header .wrap,h2,.box,.switch,footer{display:flex;align-items:center;gap:10px}button{justify-content:center;white-space:nowrap;font-weight:550;cursor:pointer;background:transparent;border:none;font-size:15px}button:hover{background:#f3f4f6}button:active{opacity:.72}i{font-style:normal;justify-content:center}svg{width:20px;height:20px;flex:none}.wrap{width:min(1060px,93%);margin:auto}header{background:white;border-bottom:1px solid var(--line)}header .wrap{height:76px;gap:22px}strong{font-size:21px;letter-spacing:.5px}strong i{color:white;background:var(--red);width:39px;height:39px;border-radius:12px}strong svg{width:27px;height:27px}nav{height:100%;margin:auto;gap:20px}nav button{height:100%;border-radius:0;color:#535d70;position:relative;font-size:16px;padding:0 10px}nav button.active,.link,h2 i{color:var(--red)}nav button.active:after{content:'';position:absolute;inset:auto 6px 0;background:var(--red);height:3px;border-radius:3px}time{font:600 18px monospace;font-variant-numeric:tabular-nums}#setting{padding:6px;color:#566073}#setting svg{width:23px;height:23px}
+#notes,#stopInfo,#appleHelp,#savedNote,#countStops{font-size:13px;line-height:1.6;color:#526079;margin:6px 0;overflow-wrap:anywhere}#savedNote,#countStops{color:#ae1d2e}#savedNote:empty{display:none}button:enabled:active,button.pressed{filter:brightness(.88);box-shadow:inset 0 0 0 2px #16233d20}#notes summary{cursor:pointer}#appleHelp{text-align:center}</style><style>*{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#1e2636;font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;--red:#c92332;--line:#e0e3ea;--gray:#647083}button,input,select,textarea{font:inherit;color:inherit;min-width:0;background:white;border:1px solid var(--line);border-radius:9px;padding:0 14px;height:46px}button,i,strong,nav,.row,.actions,.options,header .wrap,h2,.box,.switch,footer{display:flex;align-items:center;gap:10px}button{justify-content:center;white-space:nowrap;font-weight:550;cursor:pointer;background:transparent;border:none;font-size:15px}button:hover{background:#f3f4f6}button:active{opacity:.72}i{font-style:normal;justify-content:center}svg{width:20px;height:20px;flex:none}.wrap{width:min(1060px,93%);margin:auto}header{background:white;border-bottom:1px solid var(--line)}header .wrap{height:76px;gap:22px}strong{font-size:21px;letter-spacing:.5px}strong i{color:white;background:var(--red);width:39px;height:39px;border-radius:12px}strong svg{width:27px;height:27px}nav{height:100%;margin:auto;gap:20px}nav button{height:100%;border-radius:0;color:#535d70;position:relative;font-size:16px;padding:0 10px}nav button.active,.link,h2 i{color:var(--red)}nav button.active:after{content:'';position:absolute;inset:auto 6px 0;background:var(--red);height:3px;border-radius:3px}time{font:600 18px monospace;font-variant-numeric:tabular-nums}#setting{padding:6px;color:#566073}#setting svg{width:23px;height:23px}
 main.wrap{margin-top:28px}.hero{position:relative;overflow:hidden;background:linear-gradient(90deg,#fff4ef 25%,transparent 55%),url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MTAgMjAwIj4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0iYm9keSIgeDI9IjAiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjYTFhN2FmIi8+PHN0b3Agb2Zmc2V0PSIuMTIiIHN0b3AtY29sb3I9IndoaXRlIi8+PHN0b3Agb2Zmc2V0PSIuNjgiIHN0b3AtY29sb3I9IiNmM2Y1ZjkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNhOWIxYmMiLz48L2xpbmVhckdyYWRpZW50Pgo8bGluZWFyR3JhZGllbnQgaWQ9InNreSI+PHN0b3Agc3RvcC1jb2xvcj0iI2ZmZjRlZiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2ZmZDdjOSIvPjwvbGluZWFyR3JhZGllbnQ+CjxsaW5lYXJHcmFkaWVudCBpZD0iZ2xhc3MiIHgyPSIxIiB5Mj0iLjUiPjxzdG9wIHN0b3AtY29sb3I9IiM0MzRjNWMiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDFiMmQiLz48L2xpbmVhckdyYWRpZW50Pgo8cGF0dGVybiBpZD0iZ3JpZCIgd2lkdGg9IjYiIGhlaWdodD0iNiIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTTAgMEg2VjYiIHN0cm9rZT0iI2ZmZiIgb3BhY2l0eT0iLjU1IiBmaWxsPSJub25lIi8+PC9wYXR0ZXJuPgo8ZyBpZD0iY2FyIj48cmVjdCB3aWR0aD0iMzQ0IiBoZWlnaHQ9Ijk2IiByeD0iOCIgZmlsbD0idXJsKCNib2R5KSIvPjxwYXRoIGZpbGw9IiNjZTIxMzMiIGQ9Ik0wIDEyaDM0NHY1SDB6bTAgNTFoMzQ0djEzSDB6bTAgMTZoMzQ0djJIMHoiLz4KPGcgaWQ9InBhaXIiPjxyZWN0IHg9IjciIHk9IjIxIiB3aWR0aD0iNDIiIGhlaWdodD0iNjciIHJ4PSIzIiBzdHJva2U9IiM4YjkxOWIiIGZpbGw9Im5vbmUiLz48cGF0aCBzdHJva2U9IiM2MDY4NzgiIGQ9Ik0yOCAyMXY2NyIvPjxnIGZpbGw9InVybCgjZ2xhc3MpIj48cmVjdCB4PSIxMCIgeT0iMjYiIHdpZHRoPSIxNSIgaGVpZ2h0PSIzMCIgcng9IjMiLz48cmVjdCB4PSIzMSIgeT0iMjYiIHdpZHRoPSIxNSIgaGVpZ2h0PSIzMCIgcng9IjMiLz48cmVjdCB4PSI1NSIgeT0iMjYiIHdpZHRoPSI1MiIgaGVpZ2h0PSIzMCIgcng9IjQiLz48L2c+PHBhdGggZD0iTTgxIDI2djMwIiBzdHJva2U9IiNhOWIxYmMiLz48L2c+PHVzZSBocmVmPSIjcGFpciIgeD0iMTE0Ii8+PHVzZSBocmVmPSIjcGFpciIgeD0iMjI4Ii8+PC9nPjwvZGVmcz4KPHJlY3Qgd2lkdGg9IjgxMCIgaGVpZ2h0PSIyMDAiIGZpbGw9InVybCgjc2t5KSIvPjxjaXJjbGUgY3g9IjMyNSIgY3k9Ijk5IiByPSI3MSIgZmlsbD0iI2ZmYjI5ZCIvPgo8cGF0aCBmaWxsPSIjZmZmN2VkIiBkPSJNODAgNTVoMjAzcS04LTEyLTQ1LTktMjItMjMtNTYtMi00My0yLTQ5IDh6bTMyNS0yMGgxODBxLTEwLTktNjAtOC0yNC0xNi01MiAweiIvPgo8ZyBmaWxsPSIjZWZhYjliIiBvcGFjaXR5PSIuNTgiPjxwYXRoIGQ9Ik0wIDE2OGg1MHYtMjVoMjl2LTI0aDI4djM2aDI2Vjg3aDI3djM5aDE5di0xOGgzMHYzMmg1NFY4MGgyMXYzNGgzOVY4OWg0NnYtMzFoMjh2NDRoMjRWNjZoMjF2NzJoMjVWODFoMzd2LTM3aDM4djUwaDIwVjY0aDE5djE0aDc3VjQ4aDM3djU3aDQwVjI4aDI5djcyaDQ2djEwMEgweiIvPgo8cGF0aCBkPSJNMjA2IDE2M2w4LTg5aC00di05aDVsMy01MCAzIDUwaDV2OWgtNGw5IDg5TTU5MiAxMTJxMTEtNTcgMS05OWgzNHEtMTAgNDMgNCA5OU02NjcgOTlsLTIwLTQ0IDI2LTE4IDIyIDUxaC0xMmwtMTUtMzIgMjgtNC02LTE2IDI2IDYtOCA2MHoiLz4KPHBhdGggZmlsbD0idXJsKCNncmlkKSIgZD0iTTEzMyA4N2gyN3Y2MGgtMjd6bTIzNi0yOWgyOHY4NmgtMjh6bTEzNS0xNGgzOHY3NmgtMzh6bTg5LTMxaDM1djkzaC0zNXoiLz48L2c+CjxwYXRoIGQ9Ik03NyAxODZMODEwIDEzNnY2NEgxOTh6IiBmaWxsPSIjYzY4OTgwIi8+PHBhdGggZD0iTTkwIDE4M0w4MTAgMTMwdjhMOTAgMTg1bTY1IDUgNjU1LTQxdjR6IiBmaWxsPSIjNzA0OTUzIi8+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQzOCA1Mykgc2tld1koLTUpIj48cGF0aCBkPSJNMCA4MGg1MjB2MjhIMHoiIGZpbGw9IiMyNzMxNDIiLz48dXNlIGhyZWY9IiNjYXIiLz48dXNlIGhyZWY9IiNjYXIiIHg9IjM0OCIvPjwvZz4KPHBhdGggZmlsbD0idXJsKCNib2R5KSIgZD0iTTMzOCA2NXE3LTkgMjktMTBsODQtM3EyMCAwIDI5IDEzdjkxbC0zMyAxMi0xMDktMnEtMTgtMi0xNi0zM3oiLz4KPHBhdGggZmlsbD0iI2NjMWUzMCIgZD0iTTMzMyA3OHE1LTE4IDIzLTE5bDkzLTJxMTcgMCAyMSAxOWwtNyA2Ny0xMyAxNi0xMjAtMnEtOS01LTgtMTl6Ii8+CjxwYXRoIGZpbGw9InVybCgjZ2xhc3MpIiBkPSJNMzM5IDc4cTQtMTMgMTctMTNsOTEtMnExNSAwIDE2IDE0bC03IDQ4LTEyNyAxeiIvPgo8cGF0aCBmaWxsPSIjNTI2MTcyIiBkPSJNMzQ1IDgzbC03IDM2aDM2bDI4LTM3em02Ny0xLTI3IDM3aDEwbDI3LTM3eiIvPgo8cmVjdCB4PSIzNzIiIHk9IjY4IiB3aWR0aD0iNTciIGhlaWdodD0iMTEiIHJ4PSIyIiBmaWxsPSIjMTUxYzI1Ii8+PHRleHQgeD0iNDAwIiB5PSI3NyIgZm9udC1zaXplPSI5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmZiMDZiIj7ljJfkuqzlnLDpk4E8L3RleHQ+CjxwYXRoIGQ9Ik0zMjQgMTI2aDEzNmwtMyAxMy0xMzQgMXoiIGZpbGw9IiMzMDNiNDgiLz48cGF0aCBkPSJNMzI5IDEyOWgyM2w4IDdoLTMxem0xMjAgMGgtMjJsLTcgN2gyOHoiIGZpbGw9IiNmZmY5ZDkiLz48Y2lyY2xlIGN4PSIzOTEiIGN5PSIxMzMiIHI9IjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMiIvPgo8cGF0aCBkPSJNMzI2IDE1NWwxMjggMS05IDEzLTEwOCAxeiIgZmlsbD0iIzdjODQ5MSIvPjxwYXRoIGQ9Ik0zNzMgMTU5aDM1djEyaC0zNXoiIGZpbGw9IiMxYjI2MzciLz4KPHBhdGggc3Ryb2tlPSIjZmZmIiBvcGFjaXR5PSIuNyIgZD0iTTMyMyAxNDRoMTM5TTQ3NyA2N2wzMzMtMjkiLz4KPC9zdmc+Cg==) right bottom/auto 100% no-repeat,#fff4ef;border-radius:18px 18px 0 0;padding:0 3.5%;height:162px;display:flex;align-items:start;justify-content:center;gap:10px}.tag{background:var(--red);color:white;font-weight:600;font-size:14px;border-radius:6px;padding:3px 10px}h1,h2{margin:0}h1{font-size:36px;letter-spacing:1px}article,#question{background:white;border-radius:16px;border:1px solid #e7e9ee;padding:25px 3.4%;margin-top:20px;box-shadow:0 3px 10px #222e4610}#question,.hero+section:not([hidden]) #question,#group article:first-child,#daily article:first-child{border-radius:0 0 16px 16px;margin-top:0;border-top:0;padding-block:28px 30px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:22px 36px}label{display:block;font-size:15px;font-weight:600;margin-bottom:8px}.box{padding:0 14px;border:1px solid #d7dce4;height:48px;flex:1;min-width:0;border-radius:9px}.box:focus-within{border-color:var(--red)}.box i{color:#768194}.box input,.box select{border:none;background:transparent;padding:0;outline:none;width:100%;height:42px;text-align:left}input::-webkit-date-and-time-value{text-align:left}select{appearance:none}.box select{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10'%3E%3Cpath d='M2 2L8 8L14 2' fill='none' stroke='%23636d7d' stroke-width='2'/%3E%3C/svg%3E") right center no-repeat}.switch{gap:0;padding:4px;background:#f1f3f6;border-radius:9px}.switch button{height:40px;color:#566174}.switch .active{color:var(--red);background:white;box-shadow:0 1px 4px #152a4221;border-radius:6px}.light{border:1px solid #d9dee5;height:48px}.options{min-height:40px;margin:21px 0;flex-wrap:wrap;font-size:14px;color:var(--gray)}.options button,.options select,#roster button{background:#f4f5f8;font-size:14px;height:34px;border:1px solid transparent;padding:0 16px;color:#404a5a}.options .active,.options button:hover,#roster .active{color:var(--red);background:#fff2f1;border-color:#f8babc}.options label{display:flex;align-items:center;margin:0 0 0 auto;font-size:14px;gap:6px}.options input{height:18px;width:18px;accent-color:var(--red)}.actions{gap:14px;padding-top:22px;border-top:1px solid #edf0f4}.actions button{height:50px;font-size:17px}.actions .light{flex:1}.primary{background:var(--red);color:white}.primary:hover{background:#b71e29}.actions .primary{flex:3}h2{font-size:19px}.row{justify-content:space-between}.space,#cars input,#night{flex:1}#night{max-width:220px}small,footer,p{color:var(--gray);font-size:14px}#line button[data-i]{height:32px;width:32px;border:1px solid var(--line);padding:0}#route{display:flex;overflow:auto;scrollbar-width:none;margin:18px -1% 0;padding-top:6px}#route button{flex:none;width:5.88%;writing-mode:vertical-rl;letter-spacing:3px;font-size:15px;height:auto;padding:29px 0 0;position:relative;justify-content:start;border-radius:0}#route button:before,#route button:after{content:'';position:absolute;background:var(--red);top:6px;left:0;width:100%;height:5px}#route button:after{box-sizing:border-box;width:16px;height:16px;left:calc(50% - 8px);top:0;border-radius:50%;border:3px solid var(--red);background:white}#route .selected{font-weight:bold;color:var(--red)}#route .selected:after{background:var(--red);box-shadow:0 0 0 5px #ffdedd}#route .closed{color:#858c99}#route .closed:after{border-color:#969daa;background:linear-gradient(45deg,white 42%,#969daa 43% 57%,white 58%)}footer{justify-content:space-between;padding:20px 0 32px;font-size:13px}dialog{border:0;border-radius:16px;width:min(540px,95%);max-height:90dvh;padding:22px;color:inherit}dialog::backdrop{background:#17233466}dialog input:not([type=checkbox]),textarea,dialog .primary{width:100%;margin:6px 0}textarea{height:190px;padding:10px}input[type=file]{padding:9px;font-size:14px}#error,#warning,.error-msg{color:var(--red);margin:0 0 10px}#error:empty,#warning:empty{display:none}#roster>div,.checks{display:flex;gap:6px;flex-wrap:wrap}h3{font-size:16px}#cars{margin:15px 0}#lists{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}#lists article{padding:18px}table{border-collapse:collapse;width:100%;text-align:left;margin-top:14px}th,td{padding:10px 5px;border-bottom:1px solid #eee;font-size:15px}th{color:var(--gray)}.checks label{display:flex;align-items:center;width:47%;margin:0}.checks input{height:22px;accent-color:var(--red)}#result strong{display:inline;font-size:inherit}#result button{display:inline-block;height:auto}#result .big-station{font-size:26px}#result .bd-train{flex-wrap:wrap}#result .bd-col-head{padding:8px}#result .bd-sub{white-space:nowrap}#result .divider{display:none}#result{overflow-wrap:anywhere}#dailyImage{width:100%}
 @media(max-width:970px){nav{gap:4px}header .wrap{gap:6px}.fields{gap:16px}.hero{height:135px}.switch button{padding:0 9px}#lists{display:block}#route button{width:8%}}
 @media(max-width:840px){header .wrap{height:auto;flex-wrap:wrap;padding-top:9px}nav{order:3;width:100%;height:46px;justify-content:space-between}time{margin-left:auto}main.wrap{margin-top:12px}.options{gap:5px;margin:14px 0}.options button,.options select{padding:0 10px}#question{padding:18px 3%!important}.actions{padding-top:15px}.hero{height:108px}h1{font-size:27px}.tag{font-size:12px}strong{font-size:19px}.row{gap:6px}.light{padding:0 10px}}
@@ -360,7 +360,7 @@ main.wrap{margin-top:28px}.hero{position:relative;overflow:hidden;background:lin
 <main class="wrap">
 <section class="hero"><div class="tag">1号线 · 八通线</div><h1></h1></section>
 <section id="search">
-<form id="question" novalidate>
+<div id=savedNote role=status></div><form id="question" novalidate>
 <div class="fields">
 <div><label for="date">运营日期</label><div class="row"><div class="box"><i data-i="date"></i><input type=date id=date></div><div class="switch"><button type=button id=weekday>平日</button><button type=button id=weekend>双休日</button></div></div></div>
 <div><label for="when" id="timeLabel"></label><div class=row><div class=box id=timebox><i data-i="clock"></i><input id="when" type="time" step="60"></div><button type=button class=light id=now>当前时间</button></div><div class=msg id=timeErr role=alert></div></div>
@@ -371,9 +371,9 @@ main.wrap{margin-top:28px}.hero{position:relative;overflow:hidden;background:lin
 <div class=actions><button class=primary id=submit></button><button type=button class=light id=clear><i data-i=clear></i>清空</button></div>
 </form>
 <section id=output hidden><div class="row"><button class=light id=back type=button>返回查询</button><h2 id=heading></h2></div><p id=summary></p><article id=result aria-live=polite></article></section>
-<article id=line><div class=row><h2><i data-i=line></i>线路站点</h2><small>点击站名选站</small><span class=space></span><button id=prev aria-label="向西" data-i=left></button><button id=next aria-label="向东" data-i=right></button></div><div id=route></div></article>
+<article id=line><div id=stopInfo></div><details id=notes><summary>使用说明</summary><div id=how></div></details><div class=row><h2><i data-i=line></i>线路站点</h2><small>点击站名选站</small><span class=space></span><button id=prev aria-label="向西" data-i=left></button><button id=next aria-label="向东" data-i=right></button></div><div id=route></div></article>
 </section>
-<button id="offline" style="margin:12px auto 0;height:36px;font-size:14px;color:#516276" type="button">正在准备离线数据…</button><footer><span>地铁工具箱 · 增强版 V3.0.7</span><span id=source></span></footer></main>
+<div id=appleHelp hidden>在 Safari 中点「分享」→「添加到主屏幕」。从主屏幕联网打开一次，看到「离线就绪」后再断网使用。</div><button id="offline" style="margin:12px auto 0;height:36px;font-size:14px;color:#516276" type="button">正在准备离线数据…</button><footer><span>地铁工具箱 · 增强版 V3.0.8</span><span id=source></span></footer></main>
 <dialog><div class=row><h2 id=title></h2><button id=closeBox aria-label="关闭">✕</button></div><div id=content></div><p role=alert id=warning></p></dialog>
 <script>
 /*! xlsx.js (C) 2013-present SheetJS -- http://sheetjs.com */
@@ -1543,11 +1543,17 @@ return {setClosed,load,run,passOnly,getServiceDayInfo,nowStr}
 })();
 
 </script><script>
-const $=id=>document.getElementById(id),sel=s=>document.querySelector(s),read=(k,d)=>JSON.parse(localStorage.getItem(k)||'null')??d,save=(k,v)=>localStorage.setItem(k,JSON.stringify(v))
+const $=id=>document.getElementById(id),sel=s=>document.querySelector(s),read=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null')??d;if(Array.isArray(d)?!Array.isArray(v)||v.some(x=>typeof x!=='string'):d!==null&&typeof v!==typeof d)throw Error();return v}catch{note('本机数据读取失败，请核对封站和运行图设置。');return d}},save=(k,v)=>localStorage.setItem(k,JSON.stringify(v))
 function beijing(){return new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Shanghai'}))}
 const paths={train:'M5 18l-3 4m17-4 3 4M6 21h12M4 6q0-4 8-4t8 4v9q0 3-3 3H7q-3 0-3-3zM4 6h16M4 12h16M8 15h.4m7.2 0h.4',target:'M21 12a9 9 0 1 1-9-9M12 12L22 2m-5 0v5h5M16 12a4 4 0 1 1-4-4',group:'M3 7h18v12H3zM7 7v12m10-12v12M3 12h18M5 19v2m14-2v2M9 4h6',check:'M9 5H5v17h14V5h-4M9 3h6v4H9zM8 14l3 3 5-6',settings:'M10 2h4l1 3 2 1 3-.4 2 3.5-2 2v2l2 2-2 3.5-3-.5-2 1-1 3h-4l-1-3-2-1-3 .5-2-3.5 2-2v-2l-2-2 2-3.5L7 6l2-1zM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',date:'M3 5h18v16H3zM7 3v5m10-5v5M3 11h18',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',pin:'M20 10q0 5-8 12-8-7-8-12a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',hash:'M10 3L6 21M18 3l-4 18M4 9h17M3 15h17',clear:'M4 9a9 9 0 1 1 0 7M4 3v6h6',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',line:'M7 6h10a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h10M7 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M21 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7'}
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=icon(e.dataset.i))
+function note(msg){$('savedNote').textContent=msg}
+$('appleHelp').hidden=!(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches)
+let pressed
+function release(){pressed?.classList.remove('pressed');pressed=null}
+document.addEventListener('pointerdown',e=>{release();pressed=e.target.closest('button:enabled');pressed?.classList.add('pressed')})
+for(const ev of ['pointerup','pointercancel','blur'])window.addEventListener(ev,release)
 const namesUI=['查询模式','追车模式'],dlg=sel('dialog'),day=()=>Metro.getServiceDayInfo().key,defaultClosed=['八角游乐园','福寿岭']
 let page=0,week=false,live=true,margin=2,smart=read('smart',true),closedStops=read('closedManual', [...new Set([...defaultClosed,...read('closed',[])])]),stations,graphs={}
 const drafts=[{},{}],graphKey=i=>i?'pr_weekend_data':'pr_weekday_data'
@@ -1555,7 +1561,7 @@ for(const i of [0,1]){
  try{
  const k=graphKey(i), grouped=read(k,null)
  if(grouped&&Object.keys(grouped).length)graphs[i]={grouped,extras:read(k+'_extra',{}),name:localStorage.getItem(k.replace('_data','_name'))||'已导入'}
- }catch{$('source').textContent='读取失败'}
+ }catch{note('运行图读取失败，请核对数据来源。')}
 }
 function graphTitle(){const g=graphs[+week];return g?(g.temp?'临时 · ':'')+g.name:week?'内置双休日图 SX2608':'内置平日图 PR2607'}
 function persistGraph(i,g){
@@ -1570,6 +1576,7 @@ tick();setInterval(tick,1000)
 function reset(){for(const id of ['error','rawErr','stationErr','timeErr'])$(id).textContent='';flip(false)}
 function updateGraph(){
  reset();Metro.setClosed(closedStops)
+ $('stopInfo').textContent=closedStops.length?'封站 · '+(closedStops.length>3?'共 '+closedStops.length+' 站':closedStops.join('、'))+'（通过不停）':'当前没有封站'
  stations=Metro.load(week,graphs[+week])
  $('weekday').classList.toggle('active',!week);$('weekend').classList.toggle('active',week)
  $('source').textContent=graphTitle()+' · 计划时刻'
@@ -1591,7 +1598,7 @@ function autoDay(){
  updateGraph()
 }
 $('date').value=day();$('date').onchange=autoDay
-function setDay(v){week=v;try{save('serviceChoice',{date:$('date').value,week})}catch{}updateGraph()}
+function setDay(v){week=v;try{save('serviceChoice',{date:$('date').value,week})}catch{note('运行图选择仅本次有效，未能保存。')}updateGraph()}
 $('weekday').onclick=()=>setDay(false);$('weekend').onclick=()=>setDay(true)
 $('when').onchange=$('when').oninput=()=>{live=!$('when').value;reset()}
 $('when').onblur=()=>{if(live)tick()}
@@ -1603,7 +1610,7 @@ function options(custom=false){
  for(let s of ['古城','八宝山','复兴门','四惠','土桥']){let b=document.createElement('button');b.type='button';b.textContent=s;b.onclick=()=>choose(s);el.lastChild.append(b)}
  }else{
  el.innerHTML='<span>安全余量（仅限乘车换站）</span><div style="display:flex;gap:5px"></div><label><input type=checkbox id=smart><small class=guide>优先首班车 · 分离站台换向≥5分</small>智能推荐</label>'
- $('smart').checked=smart;$('smart').onchange=e=>{save('smart',smart=e.target.checked);reset()}
+ $('smart').checked=smart;$('smart').onchange=e=>{smart=e.target.checked;try{save('smart',smart)}catch{note('智能推荐设置仅本次有效，未能保存。')}reset()}
  for(let n of [2,4,6,8]){let b=document.createElement('button');b.type='button';b.textContent=n+'分钟';b.className=!custom&&margin===n?'active':'';b.onclick=()=>{margin=n;options();reset()};el.children[1].append(b)}
  let a=document.createElement('select');a.setAttribute('aria-label','自定义分钟');a.add(new Option('自定义',''));a.options[0].disabled=true;for(let i=1;i<=30;i++)a.add(new Option(i+'分钟',i));a.value=custom?margin:'';a.className=custom?'active':'';a.onchange=()=>{margin=+a.value;options(true);reset()};el.children[1].append(a)
  }}
@@ -1612,6 +1619,7 @@ function show(i){if(history.state?.results)history.back();const keys=['station',
  page=i;for(const k of keys)$(k).value=drafts[i][k]||''
  live=!drafts[i].when;$('when').value=drafts[i].when||Metro.nowStr().slice(0,5)
  $('manage').hidden=!page
+ $('how').textContent=page?'选择所在站，输入目标表号或车次。默认按当前时间出发，安全余量只用于换站。':'输入表号或车次查位置，加选车站查该站时刻。只选车站可查看到发看板。点「当前时间」恢复自动刷新。'
  sel('h1').textContent=namesUI[i];[...sel('nav').children].forEach((b,j)=>b.classList.toggle('active',i===j))
 
  const fields=sel('.fields'),number=$('numberLabel').parentElement,station=$('stationLabel').parentElement,time=$('timeLabel').parentElement
@@ -1654,8 +1662,10 @@ function queryLinkedTable(n){if(/^\d{1,3}$/.test(n)){$('raw').value=n;renderResu
 function settings(stopsOnly){
  if(history.state?.results)history.back()
  const ix=+week,mode=week?'双休日':'平日'
- modal(stopsOnly?'管理封站':'运行图与站点',(stopsOnly?'':'<h3>导入'+mode+'运行图</h3><p id=graphName></p><p>选择 Excel 文件，成功导入后保存在本机。</p><input type=file id=graph accept=".xlsx,.xls"><div id=graphReport role=status></div><button id=builtin class=light>恢复内置运行图</button>')+'<h3>通过不停车站</h3><p>勾选后保留通过时刻，追车时排除上下车和会合。智能推荐在分离站台换向时至少预留 5 分钟，原站等候无需换乘余量。</p><div class=checks></div><button class=primary id=apply>保存站点设置</button>')
+ modal(stopsOnly?'管理封站':'运行图与站点',(stopsOnly?'':'<h3>导入'+mode+'运行图</h3><p id=graphName></p><p>选择 Excel 文件，成功导入后保存在本机。</p><input type=file id=graph accept=".xlsx,.xls"><div id=graphReport role=status></div><button id=builtin class=light>恢复内置运行图</button>')+'<h3>通过不停车站</h3><p>勾选后保留通过时刻，追车时排除上下车和会合。智能推荐在分离站台换向时至少预留 5 分钟，原站等候无需换乘余量。</p><div id=countStops role=status></div><div class=checks></div><button class=primary id=apply>保存站点设置</button>')
  for(let s of stations){let l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=s;c.checked=Metro.passOnly(s);l.append(c,s);sel('.checks').append(l)}
+ const recount=()=>$('countStops').textContent='已选 '+document.querySelectorAll('.checks :checked').length+' 站'
+ sel('.checks').onchange=recount;recount()
  $('apply').onclick=()=>{const values=[...document.querySelectorAll('.checks :checked')].map(x=>x.value);try{save('closedManual',values)}catch{return $('warning').textContent='封站设置未保存，请检查本机存储'}closedStops=values;updateGraph();dlg.close()}
  if(stopsOnly)return
  $('graphName').textContent='当前使用 '+graphTitle()
@@ -1695,6 +1705,17 @@ $('back').onclick=()=>history.back()
 window.addEventListener('popstate',()=>{flip(false);window.scrollTo(0,0)})
 history.scrollRestoration='manual'
 history.replaceState(null,'',location.pathname+location.search)
+window.addEventListener('storage',e=>{
+ if(e.key!==null&&!['closedManual','smart'].includes(e.key))return
+ if(e.key!=='smart'){
+  closedStops=read('closedManual',defaultClosed)
+  if(dlg.open){for(const c of document.querySelectorAll('.checks input'))c.checked=closedStops.includes(c.value);sel('.checks').onchange();$('warning').textContent='其他窗口更新了封站，请重新核对。'}
+ }
+ if(e.key!=='closedManual'){smart=read('smart',true);if($('smart'))$('smart').checked=smart}
+ const result=history.state?.results
+ updateGraph()
+ if(result){if(page){history.back();note('其他窗口已修改设置，请重新计算追车方案。')}else renderResult(true),flip(true)}
+})
 autoDay();show(0)
 
 </script><script>
@@ -1705,7 +1726,7 @@ async function refresh(){
  try{
  if(navigator.onLine)await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
  const ready=async()=>{const a=await navigator.serviceWorker.getRegistration(scope)
- return navigator.serviceWorker.controller?.scriptURL===scope+'sw.js'&&a?.scope===scope&&a.active?.state==='activated'&&await caches.match(scope+'index.html',{cacheName:'metro-plus-307'})}
+ return navigator.serviceWorker.controller?.scriptURL===scope+'sw.js'&&a?.scope===scope&&a.active?.state==='activated'&&await caches.match(scope+'index.html',{cacheName:'metro-plus-308'})}
  for(let i=0;i<60;i++){
  if(await ready()){b.textContent=navigator.onLine?'✓ 离线就绪':'✓ 离线使用中';b.style.color='#14734e';return}
  await new Promise(r=>setTimeout(r,500))
