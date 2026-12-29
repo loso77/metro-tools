@@ -1536,8 +1536,8 @@ function resetCurrent() {
 
 // 填充站点下拉菜单
 const STATIONS = ["福寿岭","苹果园", "古城", "八角游乐园", "八宝山", "玉泉路", "五棵松", "万寿路", "公主坟", "军事博物馆", "木樨地", "南礼士路", "复兴门", "西单", "天安门西", "天安门东", "王府井", "东单", "建国门", "永安里", "国贸", "大望路", "四惠", "四惠东", "高碑店", "传媒大学", "双桥", "管庄", "八里桥", "通州北苑", "果园", "九棵树", "梨园", "临河里", "土桥", "花庄", "环球度假区"];
-let closedStops=new Set(['八角游乐园'])
-function setClosed(list){closedStops=new Set(Array.isArray(list)?list:['八角游乐园'])}
+let closedStops=new Set(['八角游乐园','福寿岭'])
+function setClosed(list){closedStops=new Set(Array.isArray(list)?list:['八角游乐园','福寿岭'])}
 function passOnly(name){return closedStops.has(String(name||'').trim())}
 
 const stationUI=id=>document.getElementById(id);
